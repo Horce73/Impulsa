@@ -118,3 +118,18 @@ test('el estado elegido solo acepta valores de la lista', () => {
   g.setEstado('a', NaN);
   assert.equal(a.estado, 2);
 });
+
+test('las paredes solo se cruzan por las puertas', () => {
+  const g = new Game([scenario]);
+  g.join('a', 'Ana');
+  const a = g.player('a')!;
+  Object.assign(a, { x: 1, y: 5 });
+  g.move('a', 0, 1); // pared entre Recepción y Área de trabajo
+  assert.deepEqual([a.x, a.y], [1, 5]);
+  Object.assign(a, { x: 3, y: 5 });
+  g.move('a', 0, 1); // puerta en x 3-4
+  assert.deepEqual([a.x, a.y], [3, 6]);
+  Object.assign(a, { x: 7, y: 5 });
+  g.move('a', 1, 0); // puerta hacia la Sala de reuniones
+  assert.deepEqual([a.x, a.y], [8, 5]);
+});

@@ -85,7 +85,7 @@ export function Office({ state, me, now }: { state: GameState; me: Player; now: 
       </div>
       <div className="office-foot">
         <p>
-          Estás en: <strong>{roomAt(me.x, me.y)}</strong>. Muévete con las flechas, W A S D o estos botones. Los muebles no se pueden atravesar; las sillas sí.
+          Estás en: <strong>{roomAt(me.x, me.y)}</strong>. Muévete con las flechas, W A S D o estos botones. Se cambia de sala por las puertas; los muebles no se atraviesan, las sillas y alfombras sí.
         </p>
         <div className="pad">
           <button aria-label="Mover arriba" onClick={() => move(0, -1)}>↑</button>

@@ -21,7 +21,7 @@ export const ROOMS: Room[] = [
 ];
 export const MEETING_ROOM = 'Sala de reuniones';
 
-export type FurnitureKind = 'mesa' | 'escritorio' | 'silla' | 'planta' | 'mostrador' | 'cafetera' | 'pizarra' | 'mesita';
+export type FurnitureKind = 'mesa' | 'escritorio' | 'silla' | 'planta' | 'mostrador' | 'cafetera' | 'pizarra' | 'mesita' | 'alfombra' | 'sofa' | 'estante' | 'impresora';
 
 export interface Furniture {
   kind: FurnitureKind;
@@ -37,7 +37,11 @@ const desks = [1, 6, 11].flatMap((x) => [8, 11].flatMap((y) => [
   { kind: 'silla' as const, x: x + 1, y: y + 1, w: 1, h: 1 },
 ]));
 export const FURNITURE: Furniture[] = [
+  // Alfombras primero para que queden debajo; se pueden pisar.
+  { kind: 'alfombra', x: 1, y: 1, w: 5, h: 4 },
+  { kind: 'alfombra', x: 11, y: 1, w: 10, h: 4 },
   // Recepción
+  { kind: 'sofa', x: 0, y: 2, w: 1, h: 3 },
   { kind: 'mostrador', x: 7, y: 1, w: 1, h: 3 },
   { kind: 'planta', x: 0, y: 0, w: 1, h: 1 },
   // Sala de reuniones
@@ -51,6 +55,8 @@ export const FURNITURE: Furniture[] = [
   // Área de trabajo
   ...desks,
   { kind: 'planta', x: 15, y: 6, w: 1, h: 1 },
+  { kind: 'estante', x: 6, y: 13, w: 3, h: 1 },
+  { kind: 'impresora', x: 14, y: 13, w: 1, h: 1 },
   // Cafetería
   { kind: 'mostrador', x: 23, y: 7, w: 1, h: 4 },
   { kind: 'cafetera', x: 23, y: 7, w: 1, h: 1 },
@@ -59,10 +65,26 @@ export const FURNITURE: Furniture[] = [
     { kind: 'silla' as const, x: x - 1, y, w: 1, h: 1 },
     { kind: 'silla' as const, x: x + 1, y, w: 1, h: 1 },
   ]),
+  { kind: 'sofa', x: 22, y: 13, w: 2, h: 1 },
 ];
 
+// Cada puerta abarca las casillas a ambos lados de la pared; solo por ahí se cambia de sala.
+export const DOORS: Rect[] = [
+  { x: 7, y: 4, w: 2, h: 2 }, // Recepción y Sala de reuniones
+  { x: 3, y: 5, w: 2, h: 2 }, // Recepción y Área de trabajo
+  { x: 9, y: 5, w: 2, h: 2 }, // Sala de reuniones y Área de trabajo
+  { x: 20, y: 5, w: 2, h: 2 }, // Sala de reuniones y Cafetería
+  { x: 15, y: 9, w: 2, h: 2 }, // Área de trabajo y Cafetería
+];
+type Rect = { x: number; y: number; w: number; h: number };
+const inside = (r: Rect, x: number, y: number) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+
+export function canCross(ax: number, ay: number, bx: number, by: number): boolean {
+  return roomAt(ax, ay) === roomAt(bx, by) || DOORS.some((d) => inside(d, ax, ay) && inside(d, bx, by));
+}
+
 export function blockedByFurniture(x: number, y: number): boolean {
-  return FURNITURE.some((f) => f.kind !== 'silla' && x >= f.x && x < f.x + f.w && y >= f.y && y < f.y + f.h);
+  return FURNITURE.some((f) => f.kind !== 'silla' && f.kind !== 'alfombra' && inside(f, x, y));
 }
 
 export function roomAt(x: number, y: number): string {

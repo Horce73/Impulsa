@@ -1,5 +1,5 @@
 import type { GameState, Player, Scenario, Task, TaskDef } from '../shared/types.ts';
-import { ESTADOS, MAP_H, MAP_W, MEETING_ROOM, blockedByFurniture, roomAt } from '../shared/types.ts';
+import { ESTADOS, MAP_H, MAP_W, MEETING_ROOM, blockedByFurniture, canCross, roomAt } from '../shared/types.ts';
 import { buildReport } from './report.ts';
 import { cleanLook } from '../shared/avatar.ts';
 
@@ -72,7 +72,7 @@ export class Game {
     if (dx) p.dir = dx;
     const x = Math.min(MAP_W - 1, Math.max(0, p.x + dx));
     const y = Math.min(MAP_H - 1, Math.max(0, p.y + dy));
-    if (!this.occupied(x, y)) [p.x, p.y] = [x, y];
+    if (!this.occupied(x, y) && canCross(p.x, p.y, x, y)) [p.x, p.y] = [x, y];
   }
 
   setLook(id: string, look: unknown) {
