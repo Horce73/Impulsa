@@ -3,14 +3,16 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev:server": "node --watch server/index.ts",
+    "dev:server": "node --watch --env-file-if-exists=.env server/index.ts",
     "dev:client": "vite --host",
     "build": "vite build",
-    "start": "vite build && node server/index.ts",
+    "start": "vite build && node --env-file-if-exists=.env server/index.ts",
     "test": "node --test server/",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "livekit-client": "^2.26.3",
+    "livekit-server-sdk": "^2.20.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "socket.io": "^4.8.4",

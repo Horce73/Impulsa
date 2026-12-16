@@ -13,6 +13,14 @@ Las demás personas, conectadas a la misma red wifi, abren `http://IP-DEL-SERVID
 Para ver la IP: `hostname -I` (Linux), `ipconfig` (Windows) o `ipconfig getifaddr en0` (Mac).
 Si no conectan, revisa que el firewall permita el puerto 3100.
 
+### Voz (LiveKit)
+
+1. En LiveKit Cloud, abre tu proyecto y copia la URL y una clave (Settings > API Keys).
+2. Copia `.env.example` como `.env` y completa `LIVEKIT_URL`, `LIVEKIT_API_KEY` y `LIVEKIT_API_SECRET`. El `.env` no se sube a git.
+3. Reinicia el servidor: en la consola debe decir `voz: LiveKit`.
+
+Cada persona oye solo a quienes están en su misma sala del mapa. El botón **Silenciarme** está en la tarjeta de tu personaje y los silenciados llevan un micrófono tachado. El micrófono pide HTTPS (Tailscale Funnel) o `localhost`; por `http://IP` de la red local no funciona. Sin `.env`, la oficina funciona igual, sin voz.
+
 Ensayo rápido (votación de 40 s, trabajo de 60 s, imprevisto a los 15 s):
 
 ```bash
@@ -26,6 +34,12 @@ ESCENARIO=prueba-rapida npm start
 3. Trabajo: solo el líder asigna tareas; cada persona acepta y marca como hechas las suyas. Cada quien indica su nivel de estrés.
 4. A mitad de la partida llega un imprevisto: se recortan los plazos y aparecen tareas nuevas.
 5. Al final (tiempo, todas las tareas hechas o el líder termina) aparece el reporte.
+
+Durante la partida:
+
+- **Misiones:** cada persona recibe 3 misiones cortas al azar (por ejemplo, escribir desde la Sala de reuniones o apoyar a quien pidió ayuda). El juego las marca solo.
+- **Habilidades blandas:** Comunicación, Colaboración, Empatía y Organización suman puntos por acciones: mensajes (hasta 10), aceptar tareas, asignarlas, terminarlas a tiempo, apoyar a alguien y cumplir misiones. Se ven en el panel y en el reporte.
+- **Estrés:** quedarse 10 s en la Cafetería baja el estrés un nivel. Quien marca "Necesito ayuda" aparece en el panel de los demás; si alguien a 2 casillas o menos pulsa **Apoyar**, le baja el estrés un nivel.
 
 ## Cambiar el escenario sin tocar código
 
@@ -53,5 +67,6 @@ npm run typecheck
 ## Límites del prototipo
 
 - Una sola partida a la vez, guardada en memoria: si se reinicia el servidor, se pierde.
-- Sin voz (usar una llamada aparte), sin cuentas, sin calendario y sin panel de la consultora.
+- Sin cuentas, sin calendario y sin panel de la consultora.
+- Los puntos de habilidades miden acciones dentro del juego, no la habilidad real de la persona.
 - El estrés es autoevaluado.

@@ -1,9 +1,21 @@
-import type { GameState, Player, Scenario, Task, TaskDef } from '../shared/types.ts';
-import { ESTADOS, MEETING_ROOM, blockedByFurniture, roomAt, stepTo } from '../shared/types.ts';
+import type { GameState, Mission, Player, Scenario, Task, TaskDef } from '../shared/types.ts';
+import { CAFETERIA, ESTADOS, HELP, MEETING_ROOM, PAUSA_SEG, blockedByFurniture, roomAt, stepTo } from '../shared/types.ts';
 import { buildReport } from './report.ts';
 import { cleanLook } from '../shared/avatar.ts';
 
 export const MAX_PLAYERS = 15;
+
+// Cada persona recibe 3 al azar al empezar; el juego las marca solo. skill = índice en SKILLS.
+export const MISSIONS: Omit<Mission, 'done'>[] = [
+  { id: 'sala', titulo: 'Escribe en el chat desde la Sala de reuniones', skill: 0 },
+  { id: 'mensajes', titulo: 'Escribe 3 mensajes en el chat', skill: 0 },
+  { id: 'aceptar', titulo: 'Acepta una tarea que te asignen', skill: 1 },
+  { id: 'cafe', titulo: 'Comparte una pausa en la Cafetería con alguien del equipo', skill: 1 },
+  { id: 'ayuda', titulo: 'Apoya a alguien que marcó "Necesito ayuda"', skill: 2 },
+  { id: 'a-tiempo', titulo: 'Termina una tarea antes de su plazo', skill: 3 },
+];
+const MISSION_PTS = 3;
+const HELP_DIST = 2; // casillas (en línea recta por filas y columnas) para poder apoyar a alguien
 
 export class Game {
   s: GameState;
@@ -48,7 +60,7 @@ export class Game {
     // Aparece en la primera casilla libre de la Recepción (6 x 4 = 24 lugares, más que el máximo de jugadores).
     const spots = Array.from({ length: 24 }, (_, i) => [1 + (i % 6), 1 + Math.floor(i / 6)]);
     const [x, y] = spots.find(([sx, sy]) => !this.occupied(sx, sy)) ?? spots[0];
-    this.s.players.push({ id, name, look: cleanLook(look), dir: 1, x, y, stress: 2, stressLog: [], estado: 0, messages: 0, online: true });
+    this.s.players.push({ id, name, look: cleanLook(look), dir: 1, x, y, stress: 2, stressLog: [], estado: 0, messages: 0, online: true, skills: [0, 0, 0, 0], missions: [] });
     this.system(`${name} entró a la oficina.`);
     return null;
   }
@@ -59,6 +71,7 @@ export class Game {
     // En plena partida se conserva al jugador (con sus tareas y votos) por si vuelve a conectarse.
     if (this.s.phase === 'lobby') this.s.players = this.s.players.filter((x) => x.id !== id);
     else p.online = false;
+    p.mic = undefined;
     this.system(`${p.name} salió de la oficina.`);
   }
 
@@ -90,7 +103,74 @@ export class Game {
     const text = raw.trim().slice(0, 300);
     if (!p || !text) return;
     p.messages++;
-    this.push({ from: p.id, name: p.name, room: roomAt(p.x, p.y), text });
+    const room = roomAt(p.x, p.y);
+    this.push({ from: p.id, name: p.name, room, text });
+    if (p.messages <= 10) this.gain(p, 0, 1); // tope para que no se sumen puntos repitiendo mensajes
+    if (p.messages >= 3) this.mission(p, 'mensajes');
+    if (room === MEETING_ROOM) this.mission(p, 'sala');
+  }
+
+  setMic(id: string, on: boolean) {
+    const p = this.player(id);
+    if (p) p.mic = on;
+  }
+
+  /** Apoyar a quien pidió ayuda: le baja un nivel de estrés y suma Empatía a quien ayuda. */
+  help(id: string, targetId: string): string | null {
+    const p = this.player(id);
+    const t = this.player(targetId);
+    if (!p || !t || p === t || !this.playing()) return null;
+    if (t.estado !== HELP) return `${t.name} ya no está pidiendo ayuda.`;
+    if (Math.abs(p.x - t.x) + Math.abs(p.y - t.y) > HELP_DIST) return `Acércate a ${t.name} para apoyarle.`;
+    t.estado = 0;
+    this.lowerStress(t);
+    this.gain(p, 2, 3);
+    this.mission(p, 'ayuda');
+    this.system(`${p.name} apoyó a ${t.name}.`);
+    return null;
+  }
+
+  private playing() {
+    return this.s.phase === 'votacion' || this.s.phase === 'trabajo';
+  }
+
+  private gain(p: Player, skill: number, pts: number) {
+    if (this.playing()) p.skills[skill] += pts;
+  }
+
+  private mission(p: Player, missionId: string) {
+    const m = p.missions.find((x) => x.id === missionId && !x.done);
+    if (!m || !this.playing()) return;
+    m.done = true;
+    this.gain(p, m.skill, MISSION_PTS);
+    this.system(`${p.name} cumplió una misión: ${m.titulo}.`);
+  }
+
+  private lowerStress(p: Player) {
+    p.stress = Math.max(1, p.stress - 1);
+    p.stressLog.push(p.stress);
+  }
+
+  /** Pausas en la Cafetería. Devuelve true si algo cambió. */
+  private rest(now: number): boolean {
+    let changed = false;
+    const inCafe = this.s.players.filter((p) => p.online && roomAt(p.x, p.y) === CAFETERIA);
+    for (const p of this.s.players) {
+      if (!this.playing() || !inCafe.includes(p)) {
+        if (p.cafeSince !== undefined) { p.cafeSince = undefined; changed = true; }
+        continue;
+      }
+      if (p.cafeSince === undefined) { p.cafeSince = now; changed = true; continue; }
+      if (now - p.cafeSince < PAUSA_SEG * 1000) continue;
+      p.cafeSince = now;
+      changed = true;
+      if (inCafe.length > 1) this.mission(p, 'cafe');
+      if (p.stress > 1) {
+        this.lowerStress(p);
+        this.system(`${p.name} tomó una pausa en la ${CAFETERIA} y bajó su estrés.`);
+      }
+    }
+    return changed;
   }
 
   setStress(id: string, level: number) {
@@ -110,7 +190,10 @@ export class Game {
     this.startedAt = now;
     this.firedEvents = 0;
     this.setPhase('votacion', now, this.scenario.votacion.segundos);
-    for (const p of this.s.players) p.stressLog = [p.stress];
+    for (const p of this.s.players) {
+      const pool = [...MISSIONS].sort(() => Math.random() - 0.5);
+      Object.assign(p, { stressLog: [p.stress], messages: 0, skills: [0, 0, 0, 0], missions: pool.slice(0, 3).map((m) => ({ ...m, done: false })) });
+    }
     const perfiles = this.scenario.perfiles ?? [];
     const shuffled = [...this.s.players].sort(() => Math.random() - 0.5);
     shuffled.forEach((p, i) => { p.perfil = perfiles.length ? perfiles[i % perfiles.length] : undefined; });
@@ -130,12 +213,17 @@ export class Game {
     if (id !== this.s.leaderId || this.s.phase !== 'trabajo' || !t || t.status === 'hecha' || !this.player(assignee)) return;
     t.assignee = assignee;
     t.status = 'asignada';
+    if (!t.firstAssignedAt) this.gain(this.player(id)!, 3, 1);
     t.firstAssignedAt ??= now;
   }
 
   accept(id: string, taskId: string) {
     const t = this.task(taskId);
-    if (t && t.assignee === id && t.status === 'asignada') t.status = 'aceptada';
+    if (!t || t.assignee !== id || t.status !== 'asignada') return;
+    t.status = 'aceptada';
+    const p = this.player(id)!;
+    this.gain(p, 1, 1);
+    this.mission(p, 'aceptar');
   }
 
   complete(id: string, taskId: string, now: number) {
@@ -143,6 +231,11 @@ export class Game {
     if (!t || t.assignee !== id || t.status !== 'aceptada') return;
     t.status = 'hecha';
     t.doneAt = now;
+    if (now <= t.deadline) {
+      const p = this.player(id)!;
+      this.gain(p, 3, 2);
+      this.mission(p, 'a-tiempo');
+    }
     if (this.s.tasks.every((x) => x.status === 'hecha')) this.finish(now);
   }
 
@@ -156,7 +249,7 @@ export class Game {
 
   reset() {
     this.s.players = this.s.players.filter((p) => p.online);
-    for (const p of this.s.players) Object.assign(p, { vote: undefined, perfil: undefined, stressLog: [], messages: 0, stress: 2, estado: 0 });
+    for (const p of this.s.players) Object.assign(p, { vote: undefined, perfil: undefined, stressLog: [], messages: 0, stress: 2, estado: 0, skills: [0, 0, 0, 0], missions: [], cafeSince: undefined });
     this.s = this.fresh(this.s.players);
     this.system('Nueva partida: esperando para empezar.');
   }
@@ -164,6 +257,7 @@ export class Game {
   /** Se llama cada segundo. Devuelve true si el estado cambió. */
   tick(now: number): boolean {
     const s = this.s;
+    const rested = this.rest(now);
     if (s.phase === 'votacion') {
       const allVoted = s.players.some((p) => p.online) && s.players.every((p) => p.vote || !p.online);
       if (allVoted || now >= s.phaseEndsAt!) {
@@ -187,7 +281,7 @@ export class Game {
         return true;
       }
     }
-    return false;
+    return rested;
   }
 
   private resolveVote(now: number) {

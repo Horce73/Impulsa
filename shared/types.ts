@@ -20,6 +20,8 @@ export const ROOMS: Room[] = [
   { name: 'Cafetería', x: 16, y: 6, w: 8, h: 8 },
 ];
 export const MEETING_ROOM = 'Sala de reuniones';
+export const CAFETERIA = 'Cafetería';
+export const PAUSA_SEG = 10; // segundos seguidos en la Cafetería para bajar un nivel de estrés
 
 export type FurnitureKind = 'mesa' | 'escritorio' | 'silla' | 'planta' | 'mostrador' | 'cafetera' | 'pizarra' | 'mesita' | 'alfombra' | 'sofa' | 'estante' | 'impresora';
 
@@ -130,6 +132,17 @@ export interface Scenario {
 }
 
 export const ESTADOS = ['Disponible', 'Ocupado', 'Necesito ayuda'];
+export const HELP = 2; // índice de 'Necesito ayuda'
+
+// Habilidades blandas: Player.skills guarda los puntos en este mismo orden.
+export const SKILLS = ['Comunicación', 'Colaboración', 'Empatía', 'Organización'];
+
+export interface Mission {
+  id: string;
+  titulo: string;
+  skill: number; // índice en SKILLS
+  done: boolean;
+}
 
 export interface Player {
   id: string;
@@ -146,6 +159,10 @@ export interface Player {
   online: boolean;
   vote?: string;
   perfil?: Profile; // el servidor solo se lo envía a su dueño hasta el reporte
+  skills: number[];
+  missions: Mission[];
+  mic?: boolean; // undefined: sin voz conectada
+  cafeSince?: number; // desde cuándo está en la Cafetería durante la partida
 }
 
 export interface Task {
@@ -182,6 +199,9 @@ export interface PlayerReport {
   messages: number;
   tasksDone: number;
   stressAvg: number | null;
+  skills: number[];
+  missionsDone: number;
+  missionsTotal: number;
 }
 
 export interface Report {

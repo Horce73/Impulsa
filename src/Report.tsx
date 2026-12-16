@@ -1,4 +1,5 @@
 import type { Report as R } from '../shared/types.ts';
+import { SKILLS } from '../shared/types.ts';
 import { clock } from './App.tsx';
 
 export function Report({ report: r }: { report: R }) {
@@ -21,7 +22,7 @@ export function Report({ report: r }: { report: R }) {
       <div className="table-wrap">
         <table>
           <thead>
-            <tr><th scope="col">Persona</th>{perfiles && <th scope="col">Perfil</th>}<th scope="col">Mensajes</th><th scope="col">Tareas hechas</th><th scope="col">Estrés promedio (1 a 5)</th></tr>
+            <tr><th scope="col">Persona</th>{perfiles && <th scope="col">Perfil</th>}<th scope="col">Mensajes</th><th scope="col">Tareas hechas</th><th scope="col">Estrés promedio (1 a 5)</th><th scope="col">Misiones</th>{SKILLS.map((k) => <th key={k} scope="col">{k}</th>)}</tr>
           </thead>
           <tbody>
             {r.players.map((p) => (
@@ -31,12 +32,14 @@ export function Report({ report: r }: { report: R }) {
                 <td>{p.messages}</td>
                 <td>{p.tasksDone}</td>
                 <td>{p.stressAvg === null ? 'sin datos' : p.stressAvg.toFixed(1)}</td>
+                <td>{p.missionsDone} de {p.missionsTotal}</td>
+                {SKILLS.map((k, i) => <td key={k}>{p.skills[i]}</td>)}
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <p className="hint">El estrés es autoevaluado por cada persona durante la partida.</p>
+      <p className="hint">El estrés es autoevaluado por cada persona durante la partida. Las habilidades blandas son puntos que el juego suma por acciones: mensajes, tareas aceptadas y a tiempo, apoyar a quien pidió ayuda y misiones cumplidas.</p>
     </article>
   );
 }

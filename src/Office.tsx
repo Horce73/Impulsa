@@ -114,6 +114,13 @@ export function Office({ state, me: server, now }: { state: GameState; me: Playe
                 )}
               </span>
             )}
+            {p.online && p.mic === false && (
+              <svg className="mic-off" viewBox="0 0 16 16" aria-hidden>
+                <title>Silenciado</title>
+                <rect x="5.5" y="1.5" width="5" height="8" rx="2.5" />
+                <path d="M3.5 7.5a4.5 4.5 0 0 0 9 0M8 12v2.5M2 2l12 12" />
+              </svg>
+            )}
             <Character look={p.look} dir={p.dir} leader={p.id === state.leaderId} />
             <span className="tag" title={p.name}>
               {p.name}
@@ -125,7 +132,7 @@ export function Office({ state, me: server, now }: { state: GameState; me: Playe
       </div>
       <div className="office-foot">
         <p>
-          Estás en: <strong>{roomAt(me.x, me.y)}</strong>. Muévete con las flechas, W A S D o estos botones. Se cambia de sala por las puertas; los muebles no se atraviesan, las sillas y alfombras sí.
+          Estás en: <strong>{roomAt(me.x, me.y)}</strong>. Muévete con las flechas, W A S D o estos botones. Se cambia de sala por las puertas; los muebles no se atraviesan, las sillas y alfombras sí. Con voz, oyes solo a quienes están en tu sala.
         </p>
         <div className="pad">
           <button aria-label="Mover arriba" onClick={() => move(0, -1)}>↑</button>
@@ -135,7 +142,7 @@ export function Office({ state, me: server, now }: { state: GameState; me: Playe
         </div>
       </div>
       <ul className="sr-only" aria-label="Quién está en cada sala">
-        {state.players.map((p) => <li key={p.id}>{p.name}: {roomAt(p.x, p.y)}. {statusText(p)}</li>)}
+        {state.players.map((p) => <li key={p.id}>{p.name}: {roomAt(p.x, p.y)}. {statusText(p)}{p.mic === false && '. Silenciado'}</li>)}
       </ul>
     </>
   );

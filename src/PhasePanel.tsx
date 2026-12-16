@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { GameState, Player, Task } from '../shared/types.ts';
-import { ESTADOS, MEETING_ROOM, roomAt } from '../shared/types.ts';
+import { CAFETERIA, ESTADOS, HELP, MEETING_ROOM, PAUSA_SEG, SKILLS, roomAt } from '../shared/types.ts';
 import { socket } from './socket.ts';
 import { clock } from './App.tsx';
 
@@ -10,6 +10,7 @@ export function PhasePanel(props: Props) {
   const { state } = props;
   return (
     <section className="card panel" aria-labelledby="panel-title">
+      {(state.phase === 'votacion' || state.phase === 'trabajo') && <HelpRequests {...props} />}
       {state.phase === 'lobby' && <Lobby {...props} />}
       {state.phase === 'votacion' && <Vote {...props} />}
       {state.phase === 'trabajo' && <Work {...props} />}
@@ -28,7 +29,8 @@ export function PhasePanel(props: Props) {
               <p>{props.me.perfil.instrucciones}</p>
             </div>
           )}
-          <Stress me={props.me} />
+          <Missions me={props.me} />
+          <Stress me={props.me} now={props.now} />
         </>
       )}
       {state.phase !== 'reporte' && <Estado me={props.me} />}
@@ -157,7 +159,9 @@ function Estado({ me }: { me: Player }) {
   );
 }
 
-function Stress({ me }: { me: Player }) {
+function Stress({ me, now }: { me: Player; now: number }) {
+  const resting = roomAt(me.x, me.y) === CAFETERIA && me.cafeSince !== undefined;
+  const left = resting ? Math.max(0, Math.ceil((me.cafeSince! + PAUSA_SEG * 1000 - now) / 1000)) : 0;
   return (
     <fieldset className="stress">
       <legend>¿Cuánto estrés sientes ahora? (lo ven todos)</legend>
@@ -167,6 +171,54 @@ function Stress({ me }: { me: Player }) {
           {label}
         </label>
       ))}
+      <p className="hint" role="status">
+        {!resting ? `Para bajarlo: toma una pausa de ${PAUSA_SEG} s en la ${CAFETERIA}, o marca "Necesito ayuda" para que alguien te apoye.`
+          : me.stress > 1 ? `En pausa: en ${left} s baja tu estrés un nivel.`
+          : 'En pausa. Tu estrés ya está en el nivel más bajo.'}
+      </p>
     </fieldset>
+  );
+}
+
+// Quienes marcaron "Necesito ayuda": acercarse y apoyarles les baja el estrés.
+function HelpRequests({ state, me }: Props) {
+  const [error, setError] = useState<string | null>(null);
+  const asking = state.players.filter((p) => p.id !== me.id && p.online && p.estado === HELP);
+  if (!asking.length) return null;
+  return (
+    <div className="banner help" role="status">
+      <h3>Piden ayuda</h3>
+      <ul className="list">
+        {asking.map((p) => (
+          <li key={p.id}>
+            <button onClick={() => socket.emit('help', p.id, (r: { error: string | null }) => setError(r.error))}>Apoyar a {p.name}</button>
+            <span className="hint"> en {roomAt(p.x, p.y)}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="hint">Tienes que estar a 2 casillas o menos para apoyar.</p>
+      {error && <p className="error" role="alert">{error}</p>}
+    </div>
+  );
+}
+
+function Missions({ me }: { me: Player }) {
+  if (!me.missions.length) return null;
+  return (
+    <div className="growth">
+      <h3>Tus misiones</h3>
+      <ul className="missions">
+        {me.missions.map((m) => (
+          <li key={m.id} className={m.done ? 'done' : ''}>
+            <span className="check" aria-hidden>{m.done ? '✓' : ''}</span>
+            <span>{m.titulo} <span className="hint">({SKILLS[m.skill]}{m.done ? ', cumplida' : ''})</span></span>
+          </li>
+        ))}
+      </ul>
+      <h3>Tus habilidades blandas</h3>
+      <dl className="skills">
+        {SKILLS.map((s, i) => <div key={s}><dt>{s}</dt><dd>{me.skills[i]}</dd></div>)}
+      </dl>
+    </div>
   );
 }

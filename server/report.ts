@@ -1,4 +1,13 @@
 import type { GameState, Report } from '../shared/types.ts';
+import { SKILLS } from '../shared/types.ts';
+
+// Una sugerencia por habilidad blanda, en el orden de SKILLS.
+const SKILL_TIPS = [
+  'Acuerden avisar en el chat cada vez que alguien toma o termina algo.',
+  'Ofrézcanse a tomar tareas sin esperar a que el líder las reparta.',
+  'Cuando alguien marque "Necesito ayuda", acérquense a apoyarle.',
+  'Terminen primero las tareas con el plazo más cercano.',
+];
 
 const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 
@@ -22,6 +31,9 @@ export function buildReport(s: GameState, startedAt: number, voteSec: number, no
     messages: p.messages,
     tasksDone: done.filter((t) => t.assignee === p.id).length,
     stressAvg: avg(p.stressLog),
+    skills: p.skills,
+    missionsDone: p.missions.filter((m) => m.done).length,
+    missionsTotal: p.missions.length,
   }));
 
   const r: Report = {
@@ -80,6 +92,12 @@ function coachingNotes(r: Report, eventFired: boolean): string[] {
   const stressed = r.players.filter((p) => p.stressAvg !== null && p.stressAvg >= 4).map((p) => p.name);
   if (stressed.length) {
     notes.push(`${stressed.join(', ')} ${stressed.length === 1 ? 'reportó' : 'reportaron'} estrés alto. Conviene revisar si la carga de tareas era equilibrada.`);
+  }
+
+  const totals = SKILLS.map((_, i) => r.players.reduce((sum, p) => sum + (p.skills[i] ?? 0), 0));
+  if (totals.some((t) => t > 0)) {
+    const low = totals.indexOf(Math.min(...totals));
+    notes.push(`La habilidad que menos practicó el equipo fue ${SKILLS[low]}. ${SKILL_TIPS[low]}`);
   }
   return notes;
 }

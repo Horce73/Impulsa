@@ -4,7 +4,12 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Server } from 'socket.io';
+import { AccessToken } from 'livekit-server-sdk';
 import { Game, validateScenario } from './game.ts';
+
+// Voz: las claves van en .env (ver .env.example). Sin ellas, la oficina funciona sin voz.
+const { LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET } = process.env;
+const voice = Boolean(LIVEKIT_URL && LIVEKIT_API_KEY && LIVEKIT_API_SECRET);
 
 const PORT = Number(process.env.PORT ?? 3100);
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -61,6 +66,22 @@ io.on('connection', (socket) => {
   socket.on('chat', (text) => { game.chat(id, str(text)); broadcast(); });
   socket.on('stress', (level) => { game.setStress(id, Number(level)); broadcast(); });
   socket.on('estado', (estado) => { game.setEstado(id, Number(estado)); broadcast(); });
+  socket.on('mic', (on) => { game.setMic(id, on === true); broadcast(); });
+  socket.on('help', (target, ack) => {
+    const error = game.help(id, str(target));
+    if (typeof ack === 'function') ack({ error });
+    broadcast();
+  });
+  // Una sola sala de LiveKit para toda la oficina; cada navegador escucha solo a quienes están en su misma sala del mapa.
+  socket.on('voz', async (ack) => {
+    if (typeof ack !== 'function') return;
+    const p = game.player(id);
+    if (!p) return ack({ error: 'Primero entra a la oficina.' });
+    if (!voice) return ack({ error: 'La voz no está configurada en el servidor.' });
+    const at = new AccessToken(LIVEKIT_API_KEY, LIVEKIT_API_SECRET, { identity: id, name: p.name, ttl: '6h' });
+    at.addGrant({ roomJoin: true, room: 'impulsa', canPublish: true, canSubscribe: true });
+    ack({ url: LIVEKIT_URL, token: await at.toJwt() });
+  });
   socket.on('scenario', (sid) => { if (!id) return; game.choose(str(sid)); broadcast(); });
   socket.on('start', () => { if (!id) return; game.start(Date.now()); broadcast(); });
   socket.on('vote', (candidate, ack) => {
@@ -79,4 +100,4 @@ io.on('connection', (socket) => {
 
 setInterval(() => { if (game.tick(Date.now())) broadcast(); }, 1000);
 
-http.listen(PORT, '0.0.0.0', () => console.log(`Impulsa en http://localhost:${PORT} (escenarios: ${scenarios.map((x) => x.id).join(', ')}; activo: ${game.s.scenario.id})`));
+http.listen(PORT, '0.0.0.0', () => console.log(`Impulsa en http://localhost:${PORT} (escenarios: ${scenarios.map((x) => x.id).join(', ')}; activo: ${game.s.scenario.id}; voz: ${voice ? 'LiveKit' : 'sin configurar'})`));

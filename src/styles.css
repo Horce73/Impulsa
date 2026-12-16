@@ -192,6 +192,26 @@ td { font-variant-numeric: tabular-nums; }
 .me-card { display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 1rem; flex: none; }
 .me-face { position: relative; width: 2.25rem; height: 3rem; flex: none; }
 .me-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.me-card { flex-wrap: wrap; }
+.me-voice { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; margin: 0; }
+.me-voice .error { flex-basis: 100%; margin: 0; }
+/* Silenciado se distingue por el texto y el borde punteado, no solo por color. */
+button.muted { border-style: dashed; border-color: var(--late); color: var(--late); font-weight: 600; }
+.mic-off { position: absolute; top: -8%; right: -18%; width: 42%; aspect-ratio: 1; padding: 1px; background: var(--surface); border: 1px solid var(--late); border-radius: 50%; fill: none; stroke: var(--late); stroke-width: 1.6; stroke-linecap: round; }
+
+.growth h3, .help h3 { margin: 1rem 0 0.4rem; font-size: 1rem; }
+.help h3 { margin-top: 0; }
+.help { margin-bottom: 0.75rem; border-color: var(--late); }
+.help li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; }
+.missions { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.missions li { display: flex; gap: 0.5rem; align-items: flex-start; }
+.missions .check { flex: none; width: 1.2rem; height: 1.2rem; border: 2px solid var(--ink); border-radius: 3px; display: grid; place-items: center; font-size: 0.8rem; font-weight: 700; line-height: 1; }
+.missions .done .check { background: var(--ink); color: var(--surface); }
+.skills { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem 0.75rem; margin: 0; }
+.skills div { display: flex; justify-content: space-between; gap: 0.5rem; border-bottom: 1px solid var(--line); padding-bottom: 0.15rem; }
+.skills dt { color: var(--muted); font-size: 0.9rem; }
+.skills dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.stress .hint { margin: 0.25rem 0 0; }
 .look-dialog { width: min(34rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); overflow-y: auto; color: var(--ink); }
 .look-dialog::backdrop { background: rgb(31 35 40 / 0.45); }
 .look-dialog form { margin-top: 1rem; display: flex; justify-content: flex-end; }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { GameState } from '../shared/types.ts';
 import { join, savedLook, socket, token } from './socket.ts';
 import type { Look } from '../shared/avatar.ts';
@@ -8,6 +8,7 @@ import { Office } from './Office.tsx';
 import { PhasePanel } from './PhasePanel.tsx';
 import { Chat } from './Chat.tsx';
 import { Report } from './Report.tsx';
+import { Voice } from './Voice.tsx';
 
 export function useNow() {
   const [now, setNow] = useState(Date.now());
@@ -71,7 +72,9 @@ export function App() {
             {state.phase === 'reporte' && state.report ? <Report report={state.report} /> : <Office state={state} me={me} now={now} />}
           </section>
           <aside className="side">
-            <LookEditor look={me.look} name={me.name} />
+            <LookEditor look={me.look} name={me.name}>
+              <Voice state={state} me={me} />
+            </LookEditor>
             <PhasePanel state={state} me={me} now={now} />
             <Chat state={state} />
           </aside>
@@ -120,7 +123,7 @@ function JoinForm({ full }: { full: boolean }) {
 }
 
 // Se puede cambiar el personaje en cualquier fase; el cambio se ve al instante para todos.
-function LookEditor({ look, name }: { look: Look; name: string }) {
+function LookEditor({ look, name, children }: { look: Look; name: string; children: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const change = (l: Look) => {
     localStorage.setItem('impulsa-look', JSON.stringify(l));
@@ -132,6 +135,7 @@ function LookEditor({ look, name }: { look: Look; name: string }) {
         <div className="me-face"><Character look={look} /></div>
         <strong className="me-name">{name}</strong>
         <button onClick={() => dialog.current?.showModal()}>Editar mi personaje</button>
+        {children}
       </div>
       <dialog ref={dialog} className="card look-dialog" aria-labelledby="look-title">
         <h2 id="look-title">Tu personaje</h2>

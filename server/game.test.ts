@@ -144,3 +144,63 @@ test('el paso guarda el seq aunque choque, para que el navegador descarte su pre
   g.move('a', -1, 0, 42);
   assert.deepEqual([a.x, a.y, a.seq], [5, 2, 42]);
 });
+
+test('misiones y habilidades: se cumplen con acciones y suman puntos', () => {
+  const g = new Game([scenario]);
+  g.join('a', 'Ana');
+  g.join('b', 'Beto');
+  g.chat('a', 'en la sala de espera no cuenta');
+  g.start(1_000_000);
+  const ana = g.player('a')!;
+  assert.equal(ana.missions.length, 3);
+  assert.equal(new Set(ana.missions.map((m) => m.id)).size, 3);
+  assert.deepEqual(ana.skills, [0, 0, 0, 0]);
+  // Se fuerzan misiones conocidas para probar.
+  ana.missions = [{ id: 'sala', titulo: 'x', skill: 0, done: false }];
+  Object.assign(ana, { x: 10, y: 2 });
+  g.chat('a', 'Propongo que coordine Beto');
+  assert.equal(ana.missions[0].done, true);
+  assert.equal(ana.skills[0], 1 + 3);
+  assert.ok(g.s.chat.some((m) => m.system && m.text.includes('Ana cumplió una misión')));
+});
+
+test('una pausa en la Cafetería baja el estrés y suma la misión compartida', () => {
+  const g = new Game([scenario]);
+  g.join('a', 'Ana');
+  g.join('b', 'Beto');
+  let now = 1_000_000;
+  g.start(now);
+  const ana = g.player('a')!;
+  ana.missions = [{ id: 'cafe', titulo: 'x', skill: 1, done: false }];
+  Object.assign(ana, { x: 18, y: 9, stress: 4 });
+  Object.assign(g.player('b')!, { x: 19, y: 9 });
+  assert.equal(g.tick(now), true);
+  now += 9_000;
+  g.tick(now);
+  assert.equal(ana.stress, 4);
+  now += 1_000;
+  g.tick(now);
+  assert.equal(ana.stress, 3);
+  assert.equal(ana.missions[0].done, true);
+  // Al salir se corta la pausa.
+  Object.assign(ana, { x: 2, y: 2 });
+  g.tick(now + 1000);
+  assert.equal(ana.cafeSince, undefined);
+});
+
+test('apoyar a quien pidió ayuda: hay que estar cerca y suma Empatía', () => {
+  const g = new Game([scenario]);
+  g.join('a', 'Ana');
+  g.join('b', 'Beto');
+  g.start(1_000_000);
+  const [ana, beto] = [g.player('a')!, g.player('b')!];
+  Object.assign(ana, { x: 2, y: 9, stress: 5, estado: 2 });
+  Object.assign(beto, { x: 12, y: 9, missions: [] }); // sin misiones al azar que sumen puntos extra
+  assert.match(g.help('b', 'a')!, /Acércate/);
+  Object.assign(beto, { x: 3, y: 10 });
+  assert.equal(g.help('b', 'a'), null);
+  assert.equal(ana.stress, 4);
+  assert.equal(ana.estado, 0);
+  assert.equal(beto.skills[2], 3);
+  assert.match(g.help('b', 'a')!, /ya no está pidiendo ayuda/);
+});
