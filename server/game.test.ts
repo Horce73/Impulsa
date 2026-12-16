@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Game, validateScenario } from './game.ts';
 
-const scenario = validateScenario(JSON.parse(readFileSync(new URL('../scenarios/sin-liderazgo.json', import.meta.url), 'utf8')));
+const load = (f: string) => validateScenario(JSON.parse(readFileSync(new URL(`../scenarios/${f}.json`, import.meta.url), 'utf8')));
+const scenario = load('sin-liderazgo');
 
 test('partida completa: votación, evento, tareas y reporte', () => {
-  const g = new Game(scenario);
+  const g = new Game([scenario]);
   let now = 1_000_000;
   assert.equal(g.join('a', 'Ana'), null);
   assert.equal(g.join('b', 'Beto'), null);
@@ -56,7 +57,7 @@ test('partida completa: votación, evento, tareas y reporte', () => {
 });
 
 test('el jugador que se desconecta en plena partida vuelve con su token', () => {
-  const g = new Game(scenario);
+  const g = new Game([scenario]);
   g.join('a', 'Ana');
   g.join('b', 'Beto');
   g.start(0);
@@ -64,4 +65,18 @@ test('el jugador que se desconecta en plena partida vuelve con su token', () => 
   assert.equal(g.player('b')!.online, false);
   assert.equal(g.join('b', 'cualquiera'), null);
   assert.equal(g.player('b')!.online, true);
+});
+
+test('elegir escenario en la sala y repartir perfiles distintos', () => {
+  const g = new Game([scenario, load('caracteres-distintos')]);
+  for (const [id, n] of [['a', 'Ana'], ['b', 'Beto'], ['c', 'Caro']]) g.join(id, n);
+  g.choose('caracteres-distintos');
+  assert.equal(g.s.scenario.id, 'caracteres-distintos');
+  g.start(0);
+  g.choose('sin-liderazgo'); // ya empezó: no cambia
+  assert.equal(g.s.scenario.id, 'caracteres-distintos');
+  const perfiles = new Set(g.s.players.map((p) => p.perfil?.nombre));
+  assert.equal(perfiles.size, 3);
+  g.finish(1000);
+  assert.ok(g.s.report!.players.every((p) => p.perfil));
 });

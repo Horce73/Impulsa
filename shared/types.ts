@@ -36,6 +36,11 @@ export interface EventDef {
   tareasNuevas: TaskDef[];
 }
 
+export interface Profile {
+  nombre: string;
+  instrucciones: string;
+}
+
 export interface Scenario {
   id: string;
   titulo: string;
@@ -44,6 +49,7 @@ export interface Scenario {
   trabajo: { segundos: number };
   tareas: TaskDef[];
   eventos: EventDef[];
+  perfiles?: Profile[]; // se reparten en secreto al empezar
 }
 
 export interface Player {
@@ -57,6 +63,7 @@ export interface Player {
   messages: number;
   online: boolean;
   vote?: string;
+  perfil?: Profile; // el servidor solo se lo envía a su dueño hasta el reporte
 }
 
 export interface Task {
@@ -89,6 +96,7 @@ export interface FiredEvent {
 export interface PlayerReport {
   name: string;
   leader: boolean;
+  perfil?: string;
   messages: number;
   tasksDone: number;
   stressAvg: number | null;
@@ -111,7 +119,8 @@ export interface Report {
 
 export interface GameState {
   phase: Phase;
-  scenario: Pick<Scenario, 'titulo' | 'intro' | 'votacion'>;
+  scenario: Pick<Scenario, 'id' | 'titulo' | 'intro' | 'votacion'>;
+  scenarios: { id: string; titulo: string }[];
   players: Player[];
   leaderId?: string;
   tasks: Task[];

@@ -21,7 +21,7 @@ ESCENARIO=prueba-rapida npm start
 
 ## Cómo se juega
 
-1. Cada persona entra con su nombre. Con 2 o más, cualquiera pulsa **Empezar el escenario**.
+1. Cada persona entra con su nombre. En la sala de espera se elige el escenario; con 2 o más, cualquiera pulsa **Empezar el escenario**.
 2. Votación: hay que caminar hasta la **Sala de reuniones** (flechas o W A S D) para votar. Termina cuando todos votan o se acaba el tiempo.
 3. Trabajo: solo el líder asigna tareas; cada persona acepta y marca como hechas las suyas. Cada quien indica su nivel de estrés.
 4. A mitad de la partida llega un imprevisto: se recortan los plazos y aparecen tareas nuevas.
@@ -29,7 +29,9 @@ ESCENARIO=prueba-rapida npm start
 
 ## Cambiar el escenario sin tocar código
 
-Los escenarios son archivos JSON en `scenarios/`. Copia `sin-liderazgo.json`, cambia textos, tiempos (en segundos), tareas e imprevistos, y arráncalo con `ESCENARIO=nombre-del-archivo npm start`. El servidor revisa el formato al arrancar.
+Los escenarios son archivos JSON en `scenarios/`. Copia `sin-liderazgo.json`, cambia el `id`, los textos, los tiempos (en segundos), las tareas y los imprevistos, y reinicia el servidor: el escenario nuevo aparece en el selector de la sala de espera. Un archivo con errores se avisa en la consola y se salta. `ESCENARIO=id npm start` elige cuál aparece primero.
+
+Si el escenario trae `perfiles` (ver `caracteres-distintos.json`), al empezar se reparte uno en secreto a cada persona; solo su dueño lo ve, y el reporte los revela al final.
 
 ## Desarrollo
 

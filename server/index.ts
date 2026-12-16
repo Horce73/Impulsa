@@ -1,6 +1,6 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Server } from 'socket.io';
@@ -8,8 +8,18 @@ import { Game, validateScenario } from './game.ts';
 
 const PORT = Number(process.env.PORT ?? 3100);
 const root = fileURLToPath(new URL('..', import.meta.url));
-const scenarioFile = join(root, 'scenarios', `${process.env.ESCENARIO ?? 'sin-liderazgo'}.json`);
-const game = new Game(validateScenario(JSON.parse(readFileSync(scenarioFile, 'utf8'))));
+// Carga todos los escenarios de scenarios/. Uno con errores se avisa y se salta, sin tumbar el servidor.
+const scenarioDir = join(root, 'scenarios');
+const scenarios = readdirSync(scenarioDir).filter((f) => f.endsWith('.json')).sort().flatMap((f) => {
+  try {
+    return [validateScenario(JSON.parse(readFileSync(join(scenarioDir, f), 'utf8')))];
+  } catch (e) {
+    console.error(`Escenario ${f} ignorado: ${(e as Error).message}`);
+    return [];
+  }
+});
+if (!scenarios.length) throw new Error('No hay escenarios válidos en scenarios/.');
+const game = new Game(scenarios, process.env.ESCENARIO ?? 'sin-liderazgo');
 
 // Sirve el cliente ya compilado (dist/) para que todos entren por un solo puerto.
 const dist = join(root, 'dist');
@@ -27,7 +37,10 @@ const http = createServer(async (req, res) => {
 });
 
 const io = new Server(http);
-const broadcast = () => io.emit('state', game.s);
+// Cada quien recibe solo su propio perfil secreto; en el reporte se revelan todos.
+const view = (viewer: string) =>
+  game.s.phase === 'reporte' ? game.s : { ...game.s, players: game.s.players.map((p) => (p.id === viewer ? p : { ...p, perfil: undefined })) };
+const broadcast = () => { for (const s of io.sockets.sockets.values()) s.emit('state', view(s.data.id ?? '')); };
 
 io.on('connection', (socket) => {
   // id = token que el navegador guarda, para recuperar al jugador si se corta la conexión.
@@ -39,13 +52,14 @@ io.on('connection', (socket) => {
     if (id || typeof ack !== 'function') return;
     const t = str(token).slice(0, 64);
     const error = t ? game.join(t, str(name)) : 'Falta el identificador.';
-    if (!error) id = t;
+    if (!error) id = socket.data.id = t;
     ack({ error });
     if (!error) broadcast();
   });
   socket.on('move', (dx, dy) => { game.move(id, Number(dx), Number(dy)); broadcast(); });
   socket.on('chat', (text) => { game.chat(id, str(text)); broadcast(); });
   socket.on('stress', (level) => { game.setStress(id, Number(level)); broadcast(); });
+  socket.on('scenario', (sid) => { if (!id) return; game.choose(str(sid)); broadcast(); });
   socket.on('start', () => { if (!id) return; game.start(Date.now()); broadcast(); });
   socket.on('vote', (candidate, ack) => {
     const error = game.vote(id, str(candidate));
@@ -58,9 +72,9 @@ io.on('connection', (socket) => {
   socket.on('finish', () => { if (!id) return; game.finish(Date.now()); broadcast(); });
   socket.on('reset', () => { if (id && game.s.phase === 'reporte') { game.reset(); broadcast(); } });
   socket.on('disconnect', () => { if (id) { game.leave(id); broadcast(); } });
-  socket.emit('state', game.s);
+  socket.emit('state', view(''));
 });
 
 setInterval(() => { if (game.tick(Date.now())) broadcast(); }, 1000);
 
-http.listen(PORT, '0.0.0.0', () => console.log(`Impulsa en http://localhost:${PORT} (escenario: ${scenarioFile})`));
+http.listen(PORT, '0.0.0.0', () => console.log(`Impulsa en http://localhost:${PORT} (escenarios: ${scenarios.map((x) => x.id).join(', ')}; activo: ${game.s.scenario.id})`));

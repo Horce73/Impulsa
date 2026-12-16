@@ -18,6 +18,7 @@ export function buildReport(s: GameState, startedAt: number, voteSec: number, no
   const players = s.players.map((p) => ({
     name: p.name,
     leader: p.id === s.leaderId,
+    perfil: p.perfil?.nombre,
     messages: p.messages,
     tasksDone: done.filter((t) => t.assignee === p.id).length,
     stressAvg: avg(p.stressLog),

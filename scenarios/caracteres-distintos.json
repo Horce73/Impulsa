@@ -1,0 +1,48 @@
+{
+  "id": "caracteres-distintos",
+  "titulo": "Caracteres distintos",
+  "intro": "El equipo lanza una tienda en línea esta semana. Cada persona recibe en secreto un perfil de carácter que debe actuar durante la partida. El reto: coordinar con gente que reacciona distinto y descubrir el perfil de cada quien.",
+  "votacion": {
+    "segundos": 90,
+    "pregunta": "¿Quién coordinará el lanzamiento?"
+  },
+  "trabajo": {
+    "segundos": 300
+  },
+  "tareas": [
+    { "titulo": "Cargar el catálogo de productos", "plazo": 100 },
+    { "titulo": "Probar el pago con tarjeta", "plazo": 160 },
+    { "titulo": "Escribir la página de preguntas frecuentes", "plazo": 200 },
+    { "titulo": "Preparar el anuncio de lanzamiento", "plazo": 260 }
+  ],
+  "eventos": [
+    {
+      "segundo": 130,
+      "titulo": "Falla el proveedor de envíos",
+      "texto": "La empresa de envíos canceló el contrato. Hay que conseguir otra y avisar a los clientes. Los plazos pendientes se recortan 20 segundos.",
+      "recortePlazo": 20,
+      "tareasNuevas": [
+        { "titulo": "Contactar un proveedor de envíos nuevo", "plazo": 90 },
+        { "titulo": "Avisar a los clientes del cambio", "plazo": 110 }
+      ]
+    }
+  ],
+  "perfiles": [
+    {
+      "nombre": "Impulsivo",
+      "instrucciones": "Quieres decidir ya. Propón soluciones antes de que los demás terminen de explicar, presiona para votar rápido y acepta tareas sin preguntar los detalles."
+    },
+    {
+      "nombre": "Perfeccionista",
+      "instrucciones": "Nada está lo bastante bien. Antes de marcar una tarea como hecha, pide en el chat que alguien la revise y cuestiona si los plazos son realistas."
+    },
+    {
+      "nombre": "Pasivo",
+      "instrucciones": "Evitas el conflicto. Escribe poco, acepta lo que te asignen y no des tu opinión salvo que alguien te la pida directamente."
+    },
+    {
+      "nombre": "Colaborador",
+      "instrucciones": "Actúa con naturalidad. Tu reto es descubrir el perfil de los demás y ayudar a que el equipo funcione con ellos."
+    }
+  ]
+}

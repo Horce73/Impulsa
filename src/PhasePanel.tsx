@@ -20,7 +20,17 @@ export function PhasePanel(props: Props) {
           <button className="primary" onClick={() => socket.emit('reset')}>Jugar una nueva partida</button>
         </>
       )}
-      {(state.phase === 'votacion' || state.phase === 'trabajo') && <Stress me={props.me} />}
+      {(state.phase === 'votacion' || state.phase === 'trabajo') && (
+        <>
+          {props.me.perfil && (
+            <div className="profile">
+              <h3>Tu perfil secreto: {props.me.perfil.nombre}</h3>
+              <p>{props.me.perfil.instrucciones}</p>
+            </div>
+          )}
+          <Stress me={props.me} />
+        </>
+      )}
     </section>
   );
 }
@@ -30,6 +40,14 @@ function Lobby({ state }: Props) {
   return (
     <>
       <h2 id="panel-title">{state.scenario.titulo}</h2>
+      {state.scenarios.length > 1 && (
+        <div className="field">
+          <label htmlFor="scenario">Escenario</label>
+          <select id="scenario" value={state.scenario.id} onChange={(e) => socket.emit('scenario', e.target.value)}>
+            {state.scenarios.map((s) => <option key={s.id} value={s.id}>{s.titulo}</option>)}
+          </select>
+        </div>
+      )}
       <p>{state.scenario.intro}</p>
       <p>En la oficina ({online.length}): {online.map((p) => p.name).join(', ')}</p>
       <button className="primary" disabled={online.length < 2} onClick={() => socket.emit('start')}>

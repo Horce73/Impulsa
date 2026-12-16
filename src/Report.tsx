@@ -2,6 +2,7 @@ import type { Report as R } from '../shared/types.ts';
 import { clock } from './App.tsx';
 
 export function Report({ report: r }: { report: R }) {
+  const perfiles = r.players.some((p) => p.perfil);
   return (
     <article className="card report">
       <h2>Reporte de coaching</h2>
@@ -20,12 +21,13 @@ export function Report({ report: r }: { report: R }) {
       <div className="table-wrap">
         <table>
           <thead>
-            <tr><th scope="col">Persona</th><th scope="col">Mensajes</th><th scope="col">Tareas hechas</th><th scope="col">Estrés promedio (1 a 5)</th></tr>
+            <tr><th scope="col">Persona</th>{perfiles && <th scope="col">Perfil</th>}<th scope="col">Mensajes</th><th scope="col">Tareas hechas</th><th scope="col">Estrés promedio (1 a 5)</th></tr>
           </thead>
           <tbody>
             {r.players.map((p) => (
               <tr key={p.name}>
                 <th scope="row">{p.name}{p.leader && ' · líder'}</th>
+                {perfiles && <td>{p.perfil ?? 'sin perfil'}</td>}
                 <td>{p.messages}</td>
                 <td>{p.tasksDone}</td>
                 <td>{p.stressAvg === null ? 'sin datos' : p.stressAvg.toFixed(1)}</td>

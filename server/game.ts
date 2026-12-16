@@ -12,15 +12,27 @@ export class Game {
   private firedEvents = 0;
   private nextId = 1;
   private scenario: Scenario;
+  private scenarios: Scenario[];
 
-  constructor(scenario: Scenario) {
-    this.scenario = scenario;
+  constructor(scenarios: Scenario[], initialId?: string) {
+    this.scenarios = scenarios;
+    this.scenario = scenarios.find((x) => x.id === initialId) ?? scenarios[0];
     this.s = this.fresh([]);
   }
 
   private fresh(players: Player[]): GameState {
-    const { titulo, intro, votacion } = this.scenario;
-    return { phase: 'lobby', scenario: { titulo, intro, votacion }, players, tasks: [], chat: [], events: [] };
+    const { id, titulo, intro, votacion } = this.scenario;
+    const scenarios = this.scenarios.map((x) => ({ id: x.id, titulo: x.titulo }));
+    return { phase: 'lobby', scenario: { id, titulo, intro, votacion }, scenarios, players, tasks: [], chat: [], events: [] };
+  }
+
+  choose(scenarioId: string) {
+    const next = this.scenarios.find((x) => x.id === scenarioId);
+    if (this.s.phase !== 'lobby' || !next || next === this.scenario) return;
+    this.scenario = next;
+    const { id, titulo, intro, votacion } = next;
+    this.s.scenario = { id, titulo, intro, votacion };
+    this.system(`Escenario elegido: ${titulo}.`);
   }
 
   join(id: string, rawName: string): string | null {
@@ -82,6 +94,9 @@ export class Game {
     this.firedEvents = 0;
     this.setPhase('votacion', now, this.scenario.votacion.segundos);
     for (const p of this.s.players) p.stressLog = [p.stress];
+    const perfiles = this.scenario.perfiles ?? [];
+    const shuffled = [...this.s.players].sort(() => Math.random() - 0.5);
+    shuffled.forEach((p, i) => { p.perfil = perfiles.length ? perfiles[i % perfiles.length] : undefined; });
     this.system(`Comienza el escenario "${this.scenario.titulo}". ${this.scenario.votacion.pregunta} Vayan a la ${MEETING_ROOM} para votar.`);
   }
 
@@ -124,7 +139,7 @@ export class Game {
 
   reset() {
     this.s.players = this.s.players.filter((p) => p.online);
-    for (const p of this.s.players) Object.assign(p, { vote: undefined, stressLog: [], messages: 0, stress: 2 });
+    for (const p of this.s.players) Object.assign(p, { vote: undefined, perfil: undefined, stressLog: [], messages: 0, stress: 2 });
     this.s = this.fresh(this.s.players);
     this.system('Nueva partida: esperando para empezar.');
   }
@@ -200,11 +215,12 @@ export class Game {
 
 export function validateScenario(x: any): Scenario {
   const ok =
-    x && typeof x.titulo === 'string' && typeof x.intro === 'string' &&
+    x && typeof x.id === 'string' && typeof x.titulo === 'string' && typeof x.intro === 'string' &&
     x.votacion?.segundos > 0 && typeof x.votacion?.pregunta === 'string' &&
     x.trabajo?.segundos > 0 && Array.isArray(x.tareas) && Array.isArray(x.eventos) &&
     x.tareas.every((t: any) => typeof t.titulo === 'string' && t.plazo > 0) &&
-    x.eventos.every((e: any) => e.segundo >= 0 && typeof e.titulo === 'string' && Array.isArray(e.tareasNuevas));
-  if (!ok) throw new Error('El archivo de escenario no tiene el formato esperado (ver scenarios/sin-liderazgo.json).');
+    x.eventos.every((e: any) => e.segundo >= 0 && typeof e.titulo === 'string' && Array.isArray(e.tareasNuevas)) &&
+    (x.perfiles === undefined || (Array.isArray(x.perfiles) && x.perfiles.every((p: any) => typeof p.nombre === 'string' && typeof p.instrucciones === 'string')));
+  if (!ok) throw new Error('El escenario no tiene el formato esperado (ver scenarios/sin-liderazgo.json).');
   return x;
 }
