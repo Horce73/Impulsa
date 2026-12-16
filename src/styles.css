@@ -77,7 +77,7 @@ button.quiet { background: transparent; margin-top: 0.75rem; }
 label { font-weight: 600; font-size: 0.9rem; }
 
 .layout { display: grid; grid-template-columns: minmax(0, 1fr) 24rem; gap: 1rem; padding: 1rem 1.25rem; align-items: start; }
-.side { display: grid; gap: 1rem; }
+.side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; } /* sin esto la columna crece con su contenido y desborda en móvil */
 @media (max-width: 900px) {
   .layout { grid-template-columns: minmax(0, 1fr); padding: 0.75rem; }
 }
