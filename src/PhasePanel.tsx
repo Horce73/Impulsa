@@ -2,8 +2,7 @@ import { useState } from 'react';
 import type { GameState, Player, Task } from '../shared/types.ts';
 import { ESTADOS, MEETING_ROOM, roomAt } from '../shared/types.ts';
 import { socket } from './socket.ts';
-import { clock, LookPickers } from './App.tsx';
-import type { Look } from '../shared/avatar.ts';
+import { clock } from './App.tsx';
 
 type Props = { state: GameState; me: Player; now: number };
 
@@ -37,11 +36,7 @@ export function PhasePanel(props: Props) {
   );
 }
 
-function Lobby({ state, me }: Props) {
-  const changeLook = (look: Look) => {
-    localStorage.setItem('impulsa-look', JSON.stringify(look));
-    socket.emit('look', look);
-  };
+function Lobby({ state }: Props) {
   const online = state.players.filter((p) => p.online);
   return (
     <>
@@ -60,12 +55,6 @@ function Lobby({ state, me }: Props) {
         Empezar el escenario
       </button>
       {online.length < 2 && <p className="hint">Hacen falta al menos 2 personas para empezar.</p>}
-      <details className="edit-look">
-        <summary>Cambiar mi personaje</summary>
-        <div className="join-fields">
-          <LookPickers look={me.look} onChange={changeLook} />
-        </div>
-      </details>
     </>
   );
 }

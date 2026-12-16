@@ -9,7 +9,7 @@ export function Chat({ state }: { state: GameState }) {
 
   useEffect(() => {
     list.current?.scrollTo({ top: list.current.scrollHeight });
-  }, [lastId]);
+  }, [lastId, state.phase]); // al cambiar de fase el panel cambia de alto y el chat se achica
 
   return (
     <section className="card chat" aria-labelledby="chat-title">
