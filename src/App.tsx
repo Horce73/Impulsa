@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import type { GameState } from '../shared/types.ts';
-import { join, socket, token } from './socket.ts';
+import { join, savedLook, socket, token } from './socket.ts';
+import type { Look } from '../shared/avatar.ts';
+import { HAIR_COLORS, HAIR_STYLES, OUTFITS, SKIN } from '../shared/avatar.ts';
+import { Character } from './Character.tsx';
 import { Office } from './Office.tsx';
 import { PhasePanel } from './PhasePanel.tsx';
 import { Chat } from './Chat.tsx';
@@ -79,6 +82,7 @@ export function App() {
 
 function JoinForm({ full }: { full: boolean }) {
   const [name, setName] = useState(localStorage.getItem('impulsa-name') ?? '');
+  const [look, setLook] = useState<Look>(savedLook);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   return (
@@ -88,14 +92,22 @@ function JoinForm({ full }: { full: boolean }) {
         onSubmit={async (e) => {
           e.preventDefault();
           setBusy(true);
-          setError(await join(name));
+          setError(await join(name, look));
           setBusy(false);
         }}
       >
         <h2>Entra a la oficina</h2>
-        <p>Vas a trabajar con tu equipo en una oficina virtual. Muévete con las flechas o W A S D.</p>
-        <label htmlFor="name">Tu nombre</label>
-        <input id="name" value={name} maxLength={20} required autoFocus onChange={(e) => setName(e.target.value)} />
+        <p>Arma tu personaje. Te vas a mover con las flechas o W A S D.</p>
+        <div className="join-body">
+          <div className="preview">
+            <Character look={look} />
+          </div>
+          <div className="join-fields">
+            <label htmlFor="name">Tu nombre</label>
+            <input id="name" value={name} maxLength={20} required autoFocus onChange={(e) => setName(e.target.value)} />
+            <LookPickers look={look} onChange={setLook} />
+          </div>
+        </div>
         {error && <p className="error" role="alert">{error}</p>}
         {full && <p className="error">La oficina está llena por ahora.</p>}
         <button className="primary" disabled={busy || !name.trim()}>
@@ -103,5 +115,40 @@ function JoinForm({ full }: { full: boolean }) {
         </button>
       </form>
     </main>
+  );
+}
+
+export function LookPickers({ look, onChange }: { look: Look; onChange: (l: Look) => void }) {
+  const set = (k: keyof Look) => (v: number) => onChange({ ...look, [k]: v });
+  return (
+    <>
+      <Picker legend="Piel" name="skin" options={SKIN} value={look.skin} onChange={set('skin')} />
+      <Picker legend="Peinado" name="hair" options={HAIR_STYLES.map((n) => ({ name: n }))} value={look.hair} onChange={set('hair')} />
+      <Picker legend="Color de pelo" name="hairColor" options={HAIR_COLORS} value={look.hairColor} onChange={set('hairColor')} />
+      <Picker legend="Ropa" name="outfit" options={OUTFITS} value={look.outfit} onChange={set('outfit')} />
+    </>
+  );
+}
+
+type PickerProps = { legend: string; name: string; options: { name: string; color?: string }[]; value: number; onChange: (v: number) => void };
+
+function Picker({ legend, name, options, value, onChange }: PickerProps) {
+  return (
+    <fieldset className="picker">
+      <legend>{legend}</legend>
+      {options.map((o, i) => (
+        <label key={o.name} className="opt" title={o.name}>
+          <input type="radio" className="sr-only" name={name} checked={value === i} onChange={() => onChange(i)} />
+          {o.color ? (
+            <>
+              <span className="swatch" style={{ background: o.color }} aria-hidden="true" />
+              <span className="sr-only">{o.name}</span>
+            </>
+          ) : (
+            <span className="chip">{o.name}</span>
+          )}
+        </label>
+      ))}
+    </fieldset>
   );
 }

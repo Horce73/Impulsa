@@ -80,3 +80,15 @@ test('elegir escenario en la sala y repartir perfiles distintos', () => {
   g.finish(1000);
   assert.ok(g.s.report!.players.every((p) => p.perfil));
 });
+
+test('dos personas no pueden ocupar la misma casilla', () => {
+  const g = new Game([scenario]);
+  g.join('a', 'Ana', { skin: 99, hair: 1 });
+  g.join('b', 'Beto');
+  const [a, b] = g.s.players;
+  assert.notDeepEqual([a.x, a.y], [b.x, b.y]);
+  assert.deepEqual(a.look, { skin: 1, hair: 1, hairColor: 1, outfit: 2 }); // fuera de rango vuelve al valor por defecto
+  g.move('b', -1, 0); // Beto está a la derecha de Ana: no puede pisarla
+  assert.deepEqual([b.x, b.y], [2, 1]);
+  assert.equal(b.dir, -1);
+});

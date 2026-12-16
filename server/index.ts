@@ -48,15 +48,16 @@ io.on('connection', (socket) => {
   let id = '';
   const str = (v: unknown) => (typeof v === 'string' ? v : '');
 
-  socket.on('join', (token, name, ack) => {
+  socket.on('join', (token, name, look, ack) => {
     if (id || typeof ack !== 'function') return;
     const t = str(token).slice(0, 64);
-    const error = t ? game.join(t, str(name)) : 'Falta el identificador.';
+    const error = t ? game.join(t, str(name), look) : 'Falta el identificador.';
     if (!error) id = socket.data.id = t;
     ack({ error });
     if (!error) broadcast();
   });
   socket.on('move', (dx, dy) => { game.move(id, Number(dx), Number(dy)); broadcast(); });
+  socket.on('look', (look) => { game.setLook(id, look); broadcast(); });
   socket.on('chat', (text) => { game.chat(id, str(text)); broadcast(); });
   socket.on('stress', (level) => { game.setStress(id, Number(level)); broadcast(); });
   socket.on('scenario', (sid) => { if (!id) return; game.choose(str(sid)); broadcast(); });

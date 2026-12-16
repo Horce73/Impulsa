@@ -1,8 +1,8 @@
 import type { GameState, Player, Scenario, Task, TaskDef } from '../shared/types.ts';
 import { MAP_H, MAP_W, MEETING_ROOM, roomAt } from '../shared/types.ts';
 import { buildReport } from './report.ts';
+import { cleanLook } from '../shared/avatar.ts';
 
-const COLORS = ['#b4441f', '#2f6f5e', '#3d5a99', '#8a5a00', '#7b3f8c', '#1f6f8b', '#9c2f4f', '#4d6b1f', '#5b4636', '#2b5d4a', '#a0521d', '#45507a', '#6e2f2f', '#2f5f6f', '#7a6a1f'];
 export const MAX_PLAYERS = 15;
 
 export class Game {
@@ -35,7 +35,7 @@ export class Game {
     this.system(`Escenario elegido: ${titulo}.`);
   }
 
-  join(id: string, rawName: string): string | null {
+  join(id: string, rawName: string, look?: unknown): string | null {
     const back = this.player(id);
     if (back) {
       back.online = true;
@@ -45,10 +45,10 @@ export class Game {
     if (!name) return 'Escribe tu nombre.';
     if (this.s.players.length >= MAX_PLAYERS) return `La oficina está llena (máximo ${MAX_PLAYERS}).`;
     if (this.s.players.some((p) => p.name.toLowerCase() === name.toLowerCase())) return 'Ese nombre ya está en uso.';
-    const used = new Set(this.s.players.map((p) => p.color));
-    const color = COLORS.find((c) => !used.has(c)) ?? COLORS[0];
-    const n = this.s.players.length;
-    this.s.players.push({ id, name, color, x: 1 + (n % 6), y: 1 + Math.floor(n / 6), stress: 2, stressLog: [], messages: 0, online: true });
+    // Aparece en la primera casilla libre de la Recepción (6 x 4 = 24 lugares, más que el máximo de jugadores).
+    const spots = Array.from({ length: 24 }, (_, i) => [1 + (i % 6), 1 + Math.floor(i / 6)]);
+    const [x, y] = spots.find(([sx, sy]) => !this.occupied(sx, sy)) ?? spots[0];
+    this.s.players.push({ id, name, look: cleanLook(look), dir: 1, x, y, stress: 2, stressLog: [], messages: 0, online: true });
     this.system(`${name} entró a la oficina.`);
     return null;
   }
@@ -69,8 +69,20 @@ export class Game {
   move(id: string, dx: number, dy: number) {
     const p = this.player(id);
     if (!p || Math.abs(dx) + Math.abs(dy) !== 1) return;
-    p.x = Math.min(MAP_W - 1, Math.max(0, p.x + dx));
-    p.y = Math.min(MAP_H - 1, Math.max(0, p.y + dy));
+    if (dx) p.dir = dx;
+    const x = Math.min(MAP_W - 1, Math.max(0, p.x + dx));
+    const y = Math.min(MAP_H - 1, Math.max(0, p.y + dy));
+    if (!this.occupied(x, y)) [p.x, p.y] = [x, y];
+  }
+
+  setLook(id: string, look: unknown) {
+    const p = this.player(id);
+    if (p) p.look = cleanLook(look);
+  }
+
+  // Los que se desconectaron no bloquean el paso.
+  private occupied(x: number, y: number) {
+    return this.s.players.some((p) => p.online && p.x === x && p.y === y);
   }
 
   chat(id: string, raw: string) {

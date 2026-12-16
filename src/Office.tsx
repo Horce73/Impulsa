@@ -2,13 +2,13 @@ import { useEffect, useRef } from 'react';
 import type { GameState, Player } from '../shared/types.ts';
 import { MAP_H, MAP_W, ROOMS, roomAt } from '../shared/types.ts';
 import { socket } from './socket.ts';
+import { Character } from './Character.tsx';
 
 const KEYS: Record<string, [number, number]> = {
   ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0],
   w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0],
 };
 const pct = (v: number, total: number) => `${(v / total) * 100}%`;
-const initials = (name: string) => name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
 
 export function Office({ state, me, now }: { state: GameState; me: Player; now: number }) {
   const last = useRef(0);
@@ -46,13 +46,11 @@ export function Office({ state, me, now }: { state: GameState; me: Player; now: 
           </div>
         ))}
         {state.players.map((p) => (
-          <div key={p.id} className={`avatar${p.id === me.id ? ' me' : ''}${p.online ? '' : ' offline'}`}
+          <div key={p.id} className={`avatar${p.id === me.id ? ' me' : ''}${p.online ? '' : ' offline'}${bubbles.has(p.id) ? ' talking' : ''}`}
             style={{ left: pct(p.x, MAP_W), top: pct(p.y, MAP_H), width: pct(1, MAP_W), height: pct(1, MAP_H) }}>
             {bubbles.has(p.id) && <span className="bubble">{bubbles.get(p.id)}</span>}
-            <span className={`token${p.id === state.leaderId ? ' leader' : ''}`} style={{ background: p.color }} aria-hidden="true">
-              {initials(p.name)}
-            </span>
-            <span className="tag">
+            <Character look={p.look} dir={p.dir} leader={p.id === state.leaderId} />
+            <span className="tag" title={p.name}>
               {p.name}
               {p.id === state.leaderId && ' · líder'}
               {!p.online && ' (sin conexión)'}

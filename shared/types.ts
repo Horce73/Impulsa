@@ -1,3 +1,5 @@
+import type { Look } from './avatar.ts';
+
 export type Phase = 'lobby' | 'votacion' | 'trabajo' | 'reporte';
 
 export interface Room {
@@ -55,7 +57,8 @@ export interface Scenario {
 export interface Player {
   id: string;
   name: string;
-  color: string;
+  look: Look;
+  dir: number; // 1 mira a la derecha, -1 a la izquierda
   x: number;
   y: number;
   stress: number; // autoevaluación 1 a 5
