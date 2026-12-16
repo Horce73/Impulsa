@@ -98,6 +98,8 @@ export interface Scenario {
   perfiles?: Profile[]; // se reparten en secreto al empezar
 }
 
+export const ESTADOS = ['Disponible', 'Ocupado', 'Necesito ayuda'];
+
 export interface Player {
   id: string;
   name: string;
@@ -107,6 +109,7 @@ export interface Player {
   y: number;
   stress: number; // autoevaluación 1 a 5
   stressLog: number[];
+  estado: number; // índice en ESTADOS, lo elige el jugador
   messages: number;
   online: boolean;
   vote?: string;

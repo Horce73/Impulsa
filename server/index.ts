@@ -60,6 +60,7 @@ io.on('connection', (socket) => {
   socket.on('look', (look) => { game.setLook(id, look); broadcast(); });
   socket.on('chat', (text) => { game.chat(id, str(text)); broadcast(); });
   socket.on('stress', (level) => { game.setStress(id, Number(level)); broadcast(); });
+  socket.on('estado', (estado) => { game.setEstado(id, Number(estado)); broadcast(); });
   socket.on('scenario', (sid) => { if (!id) return; game.choose(str(sid)); broadcast(); });
   socket.on('start', () => { if (!id) return; game.start(Date.now()); broadcast(); });
   socket.on('vote', (candidate, ack) => {

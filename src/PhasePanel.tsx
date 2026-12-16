@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { GameState, Player, Task } from '../shared/types.ts';
-import { MEETING_ROOM, roomAt } from '../shared/types.ts';
+import { ESTADOS, MEETING_ROOM, roomAt } from '../shared/types.ts';
 import { socket } from './socket.ts';
 import { clock, LookPickers } from './App.tsx';
 import type { Look } from '../shared/avatar.ts';
@@ -32,6 +32,7 @@ export function PhasePanel(props: Props) {
           <Stress me={props.me} />
         </>
       )}
+      {state.phase !== 'reporte' && <Estado me={props.me} />}
     </section>
   );
 }
@@ -151,12 +152,26 @@ function Work({ state, me, now }: Props) {
   );
 }
 
-const LEVELS = ['Tranquilo', 'Bien', 'Presionado', 'Estresado', 'Al límite'];
+export const LEVELS = ['Tranquilo', 'Bien', 'Presionado', 'Estresado', 'Al límite'];
+
+function Estado({ me }: { me: Player }) {
+  return (
+    <fieldset className="stress">
+      <legend>Tu estado (lo ven todos sobre tu personaje)</legend>
+      {ESTADOS.map((label, i) => (
+        <label key={label}>
+          <input type="radio" name="estado" checked={me.estado === i} onChange={() => socket.emit('estado', i)} />
+          {label}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
 
 function Stress({ me }: { me: Player }) {
   return (
     <fieldset className="stress">
-      <legend>¿Cuánto estrés sientes ahora?</legend>
+      <legend>¿Cuánto estrés sientes ahora? (lo ven todos)</legend>
       {LEVELS.map((label, i) => (
         <label key={label}>
           <input type="radio" name="stress" checked={me.stress === i + 1} onChange={() => socket.emit('stress', i + 1)} />

@@ -106,3 +106,15 @@ test('los muebles bloquean el paso y las sillas no', () => {
   g.move('a', 0, -1); // escritorio en y=8
   assert.deepEqual([a.x, a.y], [2, 9]);
 });
+
+test('el estado elegido solo acepta valores de la lista', () => {
+  const g = new Game([scenario]);
+  g.join('a', 'Ana');
+  const a = g.player('a')!;
+  assert.equal(a.estado, 0);
+  g.setEstado('a', 2);
+  assert.equal(a.estado, 2);
+  g.setEstado('a', 7);
+  g.setEstado('a', NaN);
+  assert.equal(a.estado, 2);
+});

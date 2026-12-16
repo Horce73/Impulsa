@@ -1,5 +1,5 @@
 import type { GameState, Player, Scenario, Task, TaskDef } from '../shared/types.ts';
-import { MAP_H, MAP_W, MEETING_ROOM, blockedByFurniture, roomAt } from '../shared/types.ts';
+import { ESTADOS, MAP_H, MAP_W, MEETING_ROOM, blockedByFurniture, roomAt } from '../shared/types.ts';
 import { buildReport } from './report.ts';
 import { cleanLook } from '../shared/avatar.ts';
 
@@ -48,7 +48,7 @@ export class Game {
     // Aparece en la primera casilla libre de la Recepción (6 x 4 = 24 lugares, más que el máximo de jugadores).
     const spots = Array.from({ length: 24 }, (_, i) => [1 + (i % 6), 1 + Math.floor(i / 6)]);
     const [x, y] = spots.find(([sx, sy]) => !this.occupied(sx, sy)) ?? spots[0];
-    this.s.players.push({ id, name, look: cleanLook(look), dir: 1, x, y, stress: 2, stressLog: [], messages: 0, online: true });
+    this.s.players.push({ id, name, look: cleanLook(look), dir: 1, x, y, stress: 2, stressLog: [], estado: 0, messages: 0, online: true });
     this.system(`${name} entró a la oficina.`);
     return null;
   }
@@ -98,6 +98,11 @@ export class Game {
     if (!p || !Number.isInteger(level) || level < 1 || level > 5) return;
     p.stress = level;
     if (this.s.phase === 'votacion' || this.s.phase === 'trabajo') p.stressLog.push(level);
+  }
+
+  setEstado(id: string, estado: number) {
+    const p = this.player(id);
+    if (p && Number.isInteger(estado) && estado >= 0 && estado < ESTADOS.length) p.estado = estado;
   }
 
   start(now: number) {
@@ -151,7 +156,7 @@ export class Game {
 
   reset() {
     this.s.players = this.s.players.filter((p) => p.online);
-    for (const p of this.s.players) Object.assign(p, { vote: undefined, perfil: undefined, stressLog: [], messages: 0, stress: 2 });
+    for (const p of this.s.players) Object.assign(p, { vote: undefined, perfil: undefined, stressLog: [], messages: 0, stress: 2, estado: 0 });
     this.s = this.fresh(this.s.players);
     this.system('Nueva partida: esperando para empezar.');
   }

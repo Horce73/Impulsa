@@ -101,6 +101,20 @@ label { font-weight: 600; font-size: 0.9rem; }
 .tag { position: absolute; top: 100%; max-width: 160%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(0.55rem, 0.9vw, 0.75rem); background: var(--surface); padding: 0 0.3rem; border-radius: 3px; border: 1px solid var(--line); }
 .avatar.me .tag { border-color: var(--ink); font-weight: 600; }
 .avatar:hover .tag { max-width: none; }
+/* Compacto (punto + barras) para que vecinos no se tapen; el texto aparece al pasar el mouse o si pide ayuda. */
+.status { position: absolute; bottom: 100%; display: inline-flex; align-items: center; gap: 0.2rem; font-size: clamp(0.5rem, 0.8vw, 0.7rem); line-height: 1.3; background: var(--surface); border: 1px solid var(--line); border-radius: 3px; padding: 0 0.25rem; white-space: nowrap; }
+.status-text { display: none; }
+.avatar:hover .status-text, .estado-2 .status-text { display: inline; }
+.avatar:has(.estado-2) { z-index: 3; }
+.avatar.talking .status { display: none; }
+.dot { flex: none; width: 0.5em; height: 0.5em; border-radius: 50%; background: var(--dot); }
+.estado-0 { --dot: #2f6f5e; }
+.estado-1 { --dot: #8a5a00; }
+.estado-2 { --dot: var(--late); border-color: var(--late); color: var(--late); font-weight: 700; }
+.meter { flex: none; display: inline-flex; align-items: flex-end; gap: 1px; height: 0.8em; }
+.meter i { width: 2px; background: var(--line); }
+.meter i:nth-child(1) { height: 20%; } .meter i:nth-child(2) { height: 40%; } .meter i:nth-child(3) { height: 60%; } .meter i:nth-child(4) { height: 80%; } .meter i:nth-child(5) { height: 100%; }
+.meter i.on { background: var(--ink); }
 .bubble { position: absolute; bottom: 150%; width: max-content; max-width: 12rem; font-size: 0.75rem; background: var(--surface); border: 1px solid var(--ink); border-radius: 6px; padding: 0.2rem 0.45rem; overflow-wrap: anywhere; }
 
 .office-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; margin-top: 0.75rem; }
