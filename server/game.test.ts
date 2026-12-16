@@ -133,3 +133,14 @@ test('las paredes solo se cruzan por las puertas', () => {
   g.move('a', 1, 0); // puerta hacia la Sala de reuniones
   assert.deepEqual([a.x, a.y], [8, 5]);
 });
+
+test('el paso guarda el seq aunque choque, para que el navegador descarte su predicción', () => {
+  const g = new Game([scenario]);
+  g.join('a', 'Ana');
+  const a = g.player('a')!;
+  Object.assign(a, { x: 6, y: 2 });
+  g.move('a', 1, 0, 41); // mostrador
+  assert.deepEqual([a.x, a.y, a.seq], [6, 2, 41]);
+  g.move('a', -1, 0, 42);
+  assert.deepEqual([a.x, a.y, a.seq], [5, 2, 42]);
+});

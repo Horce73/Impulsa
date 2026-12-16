@@ -1,6 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useReducer, useRef } from 'react';
 import type { GameState, Player } from '../shared/types.ts';
-import { ESTADOS, MAP_H, MAP_W, ROOMS, roomAt } from '../shared/types.ts';
+import { ESTADOS, MAP_H, MAP_W, ROOMS, roomAt, stepTo } from '../shared/types.ts';
 import { LEVELS } from './PhasePanel.tsx';
 import { socket } from './socket.ts';
 import { Character } from './Character.tsx';
@@ -11,27 +11,52 @@ const KEYS: Record<string, [number, number]> = {
   w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0],
 };
 const pct = (v: number, total: number) => `${(v / total) * 100}%`;
+const STEP_MS = 120; // igual que la transición de .avatar en styles.css
 
-export function Office({ state, me, now }: { state: GameState; me: Player; now: number }) {
-  const last = useRef(0);
+export function Office({ state, me: server, now }: { state: GameState; me: Player; now: number }) {
+  // Predicción: mi paso se dibuja al tiro y el servidor lo confirma después (seq cuenta desde la hora para no chocar tras recargar).
+  const seq = useRef(Date.now());
+  const pending = useRef<{ seq: number; dx: number; dy: number }[]>([]);
+  const [, redraw] = useReducer((n: number) => n + 1, 0);
   const move = (dx: number, dy: number) => {
-    // Limita a ~11 pasos por segundo aunque la tecla quede apretada.
-    if (Date.now() - last.current < 90) return;
-    last.current = Date.now();
-    socket.emit('move', dx, dy);
+    seq.current++;
+    pending.current.push({ seq: seq.current, dx, dy });
+    socket.emit('move', dx, dy, seq.current);
+    redraw();
   };
+  pending.current = pending.current.filter((m) => m.seq > (server.seq ?? 0));
+  const me = { ...server };
+  for (const m of pending.current) {
+    if (m.dx) me.dir = m.dx;
+    [me.x, me.y] = stepTo(me, m.dx, m.dy, state.players);
+  }
 
+  // Con la tecla apretada camina a ritmo fijo, sin esperar la repetición del sistema operativo.
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
+    const held: string[] = [];
+    let timer: ReturnType<typeof setInterval> | undefined;
+    const keyOf = (e: KeyboardEvent) => (e.key.length === 1 ? e.key.toLowerCase() : e.key);
+    const stop = () => { held.length = 0; clearInterval(timer); timer = undefined; };
+    const onDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement).tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      const dir = KEYS[e.key.length === 1 ? e.key.toLowerCase() : e.key];
-      if (!dir) return;
+      const k = keyOf(e);
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !KEYS[k]) return;
       e.preventDefault();
-      move(...dir);
+      if (held.includes(k)) return;
+      held.push(k);
+      move(...KEYS[k]);
+      clearInterval(timer);
+      timer = setInterval(() => held.length && move(...KEYS[held.at(-1)!]), STEP_MS);
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    const onUp = (e: KeyboardEvent) => {
+      const i = held.indexOf(keyOf(e));
+      if (i >= 0) held.splice(i, 1);
+      if (!held.length) stop();
+    };
+    window.addEventListener('keydown', onDown);
+    window.addEventListener('keyup', onUp);
+    window.addEventListener('blur', stop);
+    return () => { stop(); window.removeEventListener('keydown', onDown); window.removeEventListener('keyup', onUp); window.removeEventListener('blur', stop); };
   }, []);
 
   // Burbuja con el último mensaje de cada jugador durante 6 segundos.
@@ -59,7 +84,7 @@ export function Office({ state, me, now }: { state: GameState; me: Player; now: 
           </div>
         ))}
         <FurnitureLayer />
-        {state.players.map((p) => (
+        {state.players.map((p) => (p.id === me.id ? me : p)).map((p) => (
           <div key={p.id} className={`avatar${p.id === me.id ? ' me' : ''}${p.online ? '' : ' offline'}${bubbles.has(p.id) ? ' talking' : ''}`}
             style={{ left: pct(p.x, MAP_W), top: pct(p.y, MAP_H), width: pct(1, MAP_W), height: pct(1, MAP_H) }}>
             {bubbles.has(p.id) && <span className="bubble">{bubbles.get(p.id)}</span>}

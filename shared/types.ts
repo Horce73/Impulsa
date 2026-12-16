@@ -79,6 +79,14 @@ export const DOORS: Rect[] = [
 type Rect = { x: number; y: number; w: number; h: number };
 const inside = (r: Rect, x: number, y: number) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
 
+// Dónde queda alguien tras un paso. Lo usan el servidor y la predicción del navegador, así coinciden.
+export function stepTo(p: { id: string; x: number; y: number }, dx: number, dy: number, players: Player[]): [number, number] {
+  const x = Math.min(MAP_W - 1, Math.max(0, p.x + dx));
+  const y = Math.min(MAP_H - 1, Math.max(0, p.y + dy));
+  const taken = players.some((o) => o.online && o.id !== p.id && o.x === x && o.y === y);
+  return blockedByFurniture(x, y) || taken || !canCross(p.x, p.y, x, y) ? [p.x, p.y] : [x, y];
+}
+
 export function canCross(ax: number, ay: number, bx: number, by: number): boolean {
   return roomAt(ax, ay) === roomAt(bx, by) || DOORS.some((d) => inside(d, ax, ay) && inside(d, bx, by));
 }
@@ -132,6 +140,7 @@ export interface Player {
   stress: number; // autoevaluación 1 a 5
   stressLog: number[];
   estado: number; // índice en ESTADOS, lo elige el jugador
+  seq?: number; // último paso procesado, para la predicción del navegador
   messages: number;
   online: boolean;
   vote?: string;

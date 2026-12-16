@@ -91,7 +91,7 @@ label { font-weight: 600; font-size: 0.9rem; }
 .room[data-room='Cafetería'] { background: #ebdfd2; }
 .room-name { position: absolute; left: 0.5rem; bottom: 0.3rem; font-size: clamp(0.65rem, 1.2vw, 0.9rem); font-weight: 600; color: var(--muted); }
 
-.avatar { position: absolute; display: grid; place-items: center; transition: left 90ms linear, top 90ms linear; z-index: 1; }
+.avatar { position: absolute; display: grid; place-items: center; transition: left 120ms linear, top 120ms linear; z-index: 1; }
 .avatar.me { z-index: 2; }
 .avatar.offline { opacity: 0.4; }
 .avatar:hover { z-index: 3; }

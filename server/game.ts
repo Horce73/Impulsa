@@ -1,5 +1,5 @@
 import type { GameState, Player, Scenario, Task, TaskDef } from '../shared/types.ts';
-import { ESTADOS, MAP_H, MAP_W, MEETING_ROOM, blockedByFurniture, canCross, roomAt } from '../shared/types.ts';
+import { ESTADOS, MEETING_ROOM, blockedByFurniture, roomAt, stepTo } from '../shared/types.ts';
 import { buildReport } from './report.ts';
 import { cleanLook } from '../shared/avatar.ts';
 
@@ -66,13 +66,13 @@ export class Game {
     return this.s.players.find((p) => p.id === id);
   }
 
-  move(id: string, dx: number, dy: number) {
+  move(id: string, dx: number, dy: number, seq?: number) {
     const p = this.player(id);
-    if (!p || Math.abs(dx) + Math.abs(dy) !== 1) return;
+    if (!p) return;
+    if (Number.isFinite(seq)) p.seq = seq; // el navegador descarta su predicción hasta aquí, se haya movido o no
+    if (Math.abs(dx) + Math.abs(dy) !== 1) return;
     if (dx) p.dir = dx;
-    const x = Math.min(MAP_W - 1, Math.max(0, p.x + dx));
-    const y = Math.min(MAP_H - 1, Math.max(0, p.y + dy));
-    if (!this.occupied(x, y) && canCross(p.x, p.y, x, y)) [p.x, p.y] = [x, y];
+    [p.x, p.y] = stepTo(p, dx, dy, this.s.players);
   }
 
   setLook(id: string, look: unknown) {

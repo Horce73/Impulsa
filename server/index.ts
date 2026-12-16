@@ -56,7 +56,7 @@ io.on('connection', (socket) => {
     ack({ error });
     if (!error) broadcast();
   });
-  socket.on('move', (dx, dy) => { game.move(id, Number(dx), Number(dy)); broadcast(); });
+  socket.on('move', (dx, dy, seq) => { game.move(id, Number(dx), Number(dy), Number(seq)); broadcast(); });
   socket.on('look', (look) => { game.setLook(id, look); broadcast(); });
   socket.on('chat', (text) => { game.chat(id, str(text)); broadcast(); });
   socket.on('stress', (level) => { game.setStress(id, Number(level)); broadcast(); });
