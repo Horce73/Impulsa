@@ -3,6 +3,7 @@ import type { GameState, Player } from '../shared/types.ts';
 import { MAP_H, MAP_W, ROOMS, roomAt } from '../shared/types.ts';
 import { socket } from './socket.ts';
 import { Character } from './Character.tsx';
+import { FurnitureLayer } from './Furniture.tsx';
 
 const KEYS: Record<string, [number, number]> = {
   ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0],
@@ -45,6 +46,7 @@ export function Office({ state, me, now }: { state: GameState; me: Player; now: 
             <span className="room-name">{r.name}</span>
           </div>
         ))}
+        <FurnitureLayer />
         {state.players.map((p) => (
           <div key={p.id} className={`avatar${p.id === me.id ? ' me' : ''}${p.online ? '' : ' offline'}${bubbles.has(p.id) ? ' talking' : ''}`}
             style={{ left: pct(p.x, MAP_W), top: pct(p.y, MAP_H), width: pct(1, MAP_W), height: pct(1, MAP_H) }}>
@@ -60,7 +62,7 @@ export function Office({ state, me, now }: { state: GameState; me: Player; now: 
       </div>
       <div className="office-foot">
         <p>
-          Estás en: <strong>{roomAt(me.x, me.y)}</strong>. Muévete con las flechas, W A S D o estos botones.
+          Estás en: <strong>{roomAt(me.x, me.y)}</strong>. Muévete con las flechas, W A S D o estos botones. Los muebles no se pueden atravesar; las sillas sí.
         </p>
         <div className="pad">
           <button aria-label="Mover arriba" onClick={() => move(0, -1)}>↑</button>

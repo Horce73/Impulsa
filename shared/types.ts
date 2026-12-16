@@ -21,6 +21,50 @@ export const ROOMS: Room[] = [
 ];
 export const MEETING_ROOM = 'Sala de reuniones';
 
+export type FurnitureKind = 'mesa' | 'escritorio' | 'silla' | 'planta' | 'mostrador' | 'cafetera' | 'pizarra' | 'mesita';
+
+export interface Furniture {
+  kind: FurnitureKind;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+// Todo bloquea el paso menos las sillas. La zona donde aparece la gente (x 1-6, y 1-4) queda libre.
+const desks = [1, 6, 11].flatMap((x) => [8, 11].flatMap((y) => [
+  { kind: 'escritorio' as const, x, y, w: 3, h: 1 },
+  { kind: 'silla' as const, x: x + 1, y: y + 1, w: 1, h: 1 },
+]));
+export const FURNITURE: Furniture[] = [
+  // Recepción
+  { kind: 'mostrador', x: 7, y: 1, w: 1, h: 3 },
+  { kind: 'planta', x: 0, y: 0, w: 1, h: 1 },
+  // Sala de reuniones
+  { kind: 'pizarra', x: 14, y: 0, w: 4, h: 1 },
+  { kind: 'mesa', x: 12, y: 2, w: 8, h: 2 },
+  ...[12, 14, 16, 18].flatMap((x) => [
+    { kind: 'silla' as const, x: x + 0.5, y: 1, w: 1, h: 1 },
+    { kind: 'silla' as const, x: x + 0.5, y: 4, w: 1, h: 1 },
+  ]),
+  { kind: 'planta', x: 23, y: 0, w: 1, h: 1 },
+  // Área de trabajo
+  ...desks,
+  { kind: 'planta', x: 15, y: 6, w: 1, h: 1 },
+  // Cafetería
+  { kind: 'mostrador', x: 23, y: 7, w: 1, h: 4 },
+  { kind: 'cafetera', x: 23, y: 7, w: 1, h: 1 },
+  ...[[18, 8], [18, 11], [21, 12]].flatMap(([x, y]) => [
+    { kind: 'mesita' as const, x, y, w: 1, h: 1 },
+    { kind: 'silla' as const, x: x - 1, y, w: 1, h: 1 },
+    { kind: 'silla' as const, x: x + 1, y, w: 1, h: 1 },
+  ]),
+];
+
+export function blockedByFurniture(x: number, y: number): boolean {
+  return FURNITURE.some((f) => f.kind !== 'silla' && x >= f.x && x < f.x + f.w && y >= f.y && y < f.y + f.h);
+}
+
 export function roomAt(x: number, y: number): string {
   return ROOMS.find((r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h)?.name ?? '';
 }

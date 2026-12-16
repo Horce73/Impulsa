@@ -161,3 +161,5 @@ td { font-variant-numeric: tabular-nums; }
 .edit-look { margin-top: 1rem; border-top: 1px solid var(--line); padding-top: 0.5rem; }
 .edit-look summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
 .edit-look summary:hover { color: var(--accent); }
+
+.furniture { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }

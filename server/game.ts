@@ -1,5 +1,5 @@
 import type { GameState, Player, Scenario, Task, TaskDef } from '../shared/types.ts';
-import { MAP_H, MAP_W, MEETING_ROOM, roomAt } from '../shared/types.ts';
+import { MAP_H, MAP_W, MEETING_ROOM, blockedByFurniture, roomAt } from '../shared/types.ts';
 import { buildReport } from './report.ts';
 import { cleanLook } from '../shared/avatar.ts';
 
@@ -80,9 +80,9 @@ export class Game {
     if (p) p.look = cleanLook(look);
   }
 
-  // Los que se desconectaron no bloquean el paso.
+  // Los muebles y las personas conectadas bloquean el paso; los desconectados no.
   private occupied(x: number, y: number) {
-    return this.s.players.some((p) => p.online && p.x === x && p.y === y);
+    return blockedByFurniture(x, y) || this.s.players.some((p) => p.online && p.x === x && p.y === y);
   }
 
   chat(id: string, raw: string) {

@@ -92,3 +92,17 @@ test('dos personas no pueden ocupar la misma casilla', () => {
   assert.deepEqual([b.x, b.y], [2, 1]);
   assert.equal(b.dir, -1);
 });
+
+test('los muebles bloquean el paso y las sillas no', () => {
+  const g = new Game([scenario]);
+  g.join('a', 'Ana');
+  const a = g.player('a')!;
+  Object.assign(a, { x: 6, y: 2 });
+  g.move('a', 1, 0); // mostrador de la recepción en x=7
+  assert.deepEqual([a.x, a.y], [6, 2]);
+  Object.assign(a, { x: 2, y: 10 });
+  g.move('a', 0, -1); // silla del escritorio en (2, 9): se puede pisar
+  assert.deepEqual([a.x, a.y], [2, 9]);
+  g.move('a', 0, -1); // escritorio en y=8
+  assert.deepEqual([a.x, a.y], [2, 9]);
+});
