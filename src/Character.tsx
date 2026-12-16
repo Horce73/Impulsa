@@ -12,12 +12,17 @@ export function Character({ look, dir = 1, leader = false }: { look: Look; dir?:
       <ellipse cx="12" cy="30.3" rx={leader ? 9 : 7} ry={leader ? 2.2 : 1.5} fill={leader ? 'none' : 'rgba(0,0,0,0.18)'}
         stroke={leader ? 'var(--accent)' : 'none'} strokeWidth="1.4" />
       <g transform={dir < 0 ? 'translate(24 0) scale(-1 1)' : undefined}>
-        <rect x="8.5" y="23" width="3" height="7" rx="1" fill="#2b2f36" />
-        <rect x="12.5" y="23" width="3" height="7" rx="1" fill="#2b2f36" />
-        <rect x="4.2" y="15" width="2.6" height="8" rx="1.3" fill={cloth} />
-        <rect x="17.2" y="15" width="2.6" height="8" rx="1.3" fill={cloth} />
-        <circle cx="5.5" cy="23.4" r="1.3" fill={skin} />
-        <circle cx="18.5" cy="23.4" r="1.3" fill={skin} />
+        {/* Las clases limb-a y limb-b se balancean en contrafase al caminar (styles.css). */}
+        <rect className="limb-a" x="8.5" y="23" width="3" height="7" rx="1" fill="#2b2f36" />
+        <rect className="limb-b" x="12.5" y="23" width="3" height="7" rx="1" fill="#2b2f36" />
+        <g className="limb-b">
+          <rect x="4.2" y="15" width="2.6" height="8" rx="1.3" fill={cloth} />
+          <circle cx="5.5" cy="23.4" r="1.3" fill={skin} />
+        </g>
+        <g className="limb-a">
+          <rect x="17.2" y="15" width="2.6" height="8" rx="1.3" fill={cloth} />
+          <circle cx="18.5" cy="23.4" r="1.3" fill={skin} />
+        </g>
         <rect x="6" y="14" width="12" height="11" rx="3" fill={cloth} />
         {look.hair === 1 && <rect x="6.3" y="7" width="11.4" height="9" rx="2.5" fill={hair} />}
         <circle cx="12" cy="9" r="5.5" fill={skin} />

@@ -31,6 +31,21 @@ export function Office({ state, me: server, now }: { state: GameState; me: Playe
     [me.x, me.y] = stepTo(me, m.dx, m.dy, state.players);
   }
 
+  // Camina quien cambió de casilla hace menos de 1,5 pasos; al pasar ese tiempo se redibuja para que se detenga.
+  const moved = useRef(new Map<string, { x: number; y: number; at: number }>());
+  const t = Date.now();
+  const walking = new Set<string>();
+  for (const p of state.players.map((p) => (p.id === me.id ? me : p))) {
+    const prev = moved.current.get(p.id);
+    if (!prev || prev.x !== p.x || prev.y !== p.y) moved.current.set(p.id, { x: p.x, y: p.y, at: prev ? t : 0 });
+    if (t - moved.current.get(p.id)!.at < STEP_MS * 1.5) walking.add(p.id);
+  }
+  useEffect(() => {
+    if (!walking.size) return;
+    const timer = setTimeout(redraw, STEP_MS * 1.5);
+    return () => clearTimeout(timer);
+  });
+
   // Con la tecla apretada camina a ritmo fijo, sin esperar la repetición del sistema operativo.
   useEffect(() => {
     const held: string[] = [];
@@ -85,7 +100,7 @@ export function Office({ state, me: server, now }: { state: GameState; me: Playe
         ))}
         <FurnitureLayer />
         {state.players.map((p) => (p.id === me.id ? me : p)).map((p) => (
-          <div key={p.id} className={`avatar${p.id === me.id ? ' me' : ''}${p.online ? '' : ' offline'}${bubbles.has(p.id) ? ' talking' : ''}`}
+          <div key={p.id} className={`avatar${p.id === me.id ? ' me' : ''}${p.online ? '' : ' offline'}${bubbles.has(p.id) ? ' talking' : ''}${walking.has(p.id) ? ' walking' : ''}`}
             style={{ left: pct(p.x, MAP_W), top: pct(p.y, MAP_H), width: pct(1, MAP_W), height: pct(1, MAP_H) }}>
             {bubbles.has(p.id) && <span className="bubble">{bubbles.get(p.id)}</span>}
             {p.online && (

@@ -39,17 +39,18 @@ const desks = [1, 6, 11].flatMap((x) => [8, 11].flatMap((y) => [
 export const FURNITURE: Furniture[] = [
   // Alfombras primero para que queden debajo; se pueden pisar.
   { kind: 'alfombra', x: 1, y: 1, w: 5, h: 4 },
-  { kind: 'alfombra', x: 11, y: 1, w: 10, h: 4 },
+  { kind: 'alfombra', x: 11, y: 1, w: 9, h: 4 },
   // Recepción
   { kind: 'sofa', x: 0, y: 2, w: 1, h: 3 },
   { kind: 'mostrador', x: 7, y: 1, w: 1, h: 3 },
   { kind: 'planta', x: 0, y: 0, w: 1, h: 1 },
   // Sala de reuniones
-  { kind: 'pizarra', x: 14, y: 0, w: 4, h: 1 },
-  { kind: 'mesa', x: 12, y: 2, w: 8, h: 2 },
+  // Sillas en casillas enteras para que quien se sienta quede justo encima.
+  { kind: 'pizarra', x: 13, y: 0, w: 5, h: 1 },
+  { kind: 'mesa', x: 12, y: 2, w: 7, h: 2 },
   ...[12, 14, 16, 18].flatMap((x) => [
-    { kind: 'silla' as const, x: x + 0.5, y: 1, w: 1, h: 1 },
-    { kind: 'silla' as const, x: x + 0.5, y: 4, w: 1, h: 1 },
+    { kind: 'silla' as const, x, y: 1, w: 1, h: 1 },
+    { kind: 'silla' as const, x, y: 4, w: 1, h: 1 },
   ]),
   { kind: 'planta', x: 23, y: 0, w: 1, h: 1 },
   // Área de trabajo
