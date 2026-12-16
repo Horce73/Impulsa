@@ -1,0 +1,31 @@
+{
+  "id": "sin-liderazgo",
+  "titulo": "Sin liderazgo",
+  "intro": "La coordinadora del equipo renunció ayer y hoy hay que entregar la campaña de un cliente. Nadie está a cargo: reúnanse en la Sala de reuniones y elijan quién coordina.",
+  "votacion": {
+    "segundos": 90,
+    "pregunta": "¿Quién coordinará al equipo hoy?"
+  },
+  "trabajo": {
+    "segundos": 300
+  },
+  "tareas": [
+    { "titulo": "Revisar el brief del cliente", "plazo": 90 },
+    { "titulo": "Preparar el cronograma de entrega", "plazo": 150 },
+    { "titulo": "Diseñar la propuesta visual", "plazo": 210 },
+    { "titulo": "Redactar los textos de la campaña", "plazo": 240 },
+    { "titulo": "Presupuesto final", "plazo": 280 }
+  ],
+  "eventos": [
+    {
+      "segundo": 120,
+      "titulo": "El cliente cambia los requisitos",
+      "texto": "El cliente llamó: quiere una versión para redes sociales y adelanta la entrega. Todos los plazos pendientes se recortan 30 segundos y aparecen tareas nuevas.",
+      "recortePlazo": 30,
+      "tareasNuevas": [
+        { "titulo": "Adaptar la campaña a redes sociales", "plazo": 120 },
+        { "titulo": "Avisar al cliente del nuevo cronograma", "plazo": 60 }
+      ]
+    }
+  ]
+}

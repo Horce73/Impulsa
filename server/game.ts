@@ -1,0 +1,210 @@
+import type { GameState, Player, Scenario, Task, TaskDef } from '../shared/types.ts';
+import { MAP_H, MAP_W, MEETING_ROOM, roomAt } from '../shared/types.ts';
+import { buildReport } from './report.ts';
+
+const COLORS = ['#b4441f', '#2f6f5e', '#3d5a99', '#8a5a00', '#7b3f8c', '#1f6f8b', '#9c2f4f', '#4d6b1f', '#5b4636', '#2b5d4a', '#a0521d', '#45507a', '#6e2f2f', '#2f5f6f', '#7a6a1f'];
+export const MAX_PLAYERS = 15;
+
+export class Game {
+  s: GameState;
+  private startedAt = 0;
+  private voteSec = 0;
+  private firedEvents = 0;
+  private nextId = 1;
+  private scenario: Scenario;
+
+  constructor(scenario: Scenario) {
+    this.scenario = scenario;
+    this.s = this.fresh([]);
+  }
+
+  private fresh(players: Player[]): GameState {
+    const { titulo, intro, votacion } = this.scenario;
+    return { phase: 'lobby', scenario: { titulo, intro, votacion }, players, tasks: [], chat: [], events: [] };
+  }
+
+  join(id: string, rawName: string): string | null {
+    const back = this.player(id);
+    if (back) {
+      back.online = true;
+      return null;
+    }
+    const name = rawName.trim().slice(0, 20);
+    if (!name) return 'Escribe tu nombre.';
+    if (this.s.players.length >= MAX_PLAYERS) return `La oficina está llena (máximo ${MAX_PLAYERS}).`;
+    if (this.s.players.some((p) => p.name.toLowerCase() === name.toLowerCase())) return 'Ese nombre ya está en uso.';
+    const used = new Set(this.s.players.map((p) => p.color));
+    const color = COLORS.find((c) => !used.has(c)) ?? COLORS[0];
+    const n = this.s.players.length;
+    this.s.players.push({ id, name, color, x: 1 + (n % 6), y: 1 + Math.floor(n / 6), stress: 2, stressLog: [], messages: 0, online: true });
+    this.system(`${name} entró a la oficina.`);
+    return null;
+  }
+
+  leave(id: string) {
+    const p = this.player(id);
+    if (!p) return;
+    // En plena partida se conserva al jugador (con sus tareas y votos) por si vuelve a conectarse.
+    if (this.s.phase === 'lobby') this.s.players = this.s.players.filter((x) => x.id !== id);
+    else p.online = false;
+    this.system(`${p.name} salió de la oficina.`);
+  }
+
+  player(id: string) {
+    return this.s.players.find((p) => p.id === id);
+  }
+
+  move(id: string, dx: number, dy: number) {
+    const p = this.player(id);
+    if (!p || Math.abs(dx) + Math.abs(dy) !== 1) return;
+    p.x = Math.min(MAP_W - 1, Math.max(0, p.x + dx));
+    p.y = Math.min(MAP_H - 1, Math.max(0, p.y + dy));
+  }
+
+  chat(id: string, raw: string) {
+    const p = this.player(id);
+    const text = raw.trim().slice(0, 300);
+    if (!p || !text) return;
+    p.messages++;
+    this.push({ from: p.id, name: p.name, room: roomAt(p.x, p.y), text });
+  }
+
+  setStress(id: string, level: number) {
+    const p = this.player(id);
+    if (!p || !Number.isInteger(level) || level < 1 || level > 5) return;
+    p.stress = level;
+    if (this.s.phase === 'votacion' || this.s.phase === 'trabajo') p.stressLog.push(level);
+  }
+
+  start(now: number) {
+    if (this.s.phase !== 'lobby' || this.s.players.length < 2) return;
+    this.startedAt = now;
+    this.firedEvents = 0;
+    this.setPhase('votacion', now, this.scenario.votacion.segundos);
+    for (const p of this.s.players) p.stressLog = [p.stress];
+    this.system(`Comienza el escenario "${this.scenario.titulo}". ${this.scenario.votacion.pregunta} Vayan a la ${MEETING_ROOM} para votar.`);
+  }
+
+  vote(id: string, candidate: string): string | null {
+    const p = this.player(id);
+    if (!p || this.s.phase !== 'votacion' || !this.player(candidate)) return null;
+    if (roomAt(p.x, p.y) !== MEETING_ROOM) return `Para votar tienes que estar en la ${MEETING_ROOM}.`;
+    p.vote = candidate;
+    return null;
+  }
+
+  assign(id: string, taskId: string, assignee: string, now: number) {
+    const t = this.task(taskId);
+    if (id !== this.s.leaderId || this.s.phase !== 'trabajo' || !t || t.status === 'hecha' || !this.player(assignee)) return;
+    t.assignee = assignee;
+    t.status = 'asignada';
+    t.firstAssignedAt ??= now;
+  }
+
+  accept(id: string, taskId: string) {
+    const t = this.task(taskId);
+    if (t && t.assignee === id && t.status === 'asignada') t.status = 'aceptada';
+  }
+
+  complete(id: string, taskId: string, now: number) {
+    const t = this.task(taskId);
+    if (!t || t.assignee !== id || t.status !== 'aceptada') return;
+    t.status = 'hecha';
+    t.doneAt = now;
+    if (this.s.tasks.every((x) => x.status === 'hecha')) this.finish(now);
+  }
+
+  finish(now: number) {
+    if (this.s.phase !== 'trabajo' && this.s.phase !== 'votacion') return;
+    this.s.phase = 'reporte';
+    this.s.phaseEndsAt = undefined;
+    this.s.report = buildReport(this.s, this.startedAt, this.voteSec, now);
+    this.system('La partida terminó. Revisen el reporte de coaching.');
+  }
+
+  reset() {
+    this.s.players = this.s.players.filter((p) => p.online);
+    for (const p of this.s.players) Object.assign(p, { vote: undefined, stressLog: [], messages: 0, stress: 2 });
+    this.s = this.fresh(this.s.players);
+    this.system('Nueva partida: esperando para empezar.');
+  }
+
+  /** Se llama cada segundo. Devuelve true si el estado cambió. */
+  tick(now: number): boolean {
+    const s = this.s;
+    if (s.phase === 'votacion') {
+      const allVoted = s.players.some((p) => p.online) && s.players.every((p) => p.vote || !p.online);
+      if (allVoted || now >= s.phaseEndsAt!) {
+        this.resolveVote(now);
+        return true;
+      }
+    }
+    if (s.phase === 'trabajo') {
+      const elapsed = (now - s.phaseStartedAt!) / 1000;
+      const ev = this.scenario.eventos[this.firedEvents];
+      if (ev && elapsed >= ev.segundo) {
+        this.firedEvents++;
+        for (const t of s.tasks) if (t.status !== 'hecha') t.deadline -= ev.recortePlazo * 1000;
+        this.addTasks(ev.tareasNuevas, now, true);
+        s.events.push({ titulo: ev.titulo, texto: ev.texto, firedAt: now });
+        this.system(`Imprevisto: ${ev.titulo}. ${ev.texto}`);
+        return true;
+      }
+      if (now >= s.phaseEndsAt!) {
+        this.finish(now);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private resolveVote(now: number) {
+    const counts = new Map<string, number>();
+    for (const p of this.s.players) if (p.vote) counts.set(p.vote, (counts.get(p.vote) ?? 0) + 1);
+    // Empate: gana quien entró primero a la oficina.
+    let best: string | undefined;
+    for (const p of this.s.players) if ((counts.get(p.id) ?? 0) > (counts.get(best ?? '') ?? 0)) best = p.id;
+    this.voteSec = Math.round((now - this.s.phaseStartedAt!) / 1000);
+    this.s.leaderId = best;
+    const leader = best ? this.player(best)!.name : null;
+    this.system(leader ? `${leader} coordinará al equipo (${counts.get(best!)} votos).` : 'Nadie votó: el equipo trabajará sin líder.');
+    this.setPhase('trabajo', now, this.scenario.trabajo.segundos);
+    this.addTasks(this.scenario.tareas, now, false);
+  }
+
+  private addTasks(defs: TaskDef[], now: number, fromEvent: boolean) {
+    for (const d of defs) {
+      this.s.tasks.push({ id: `t${this.nextId++}`, titulo: d.titulo, deadline: now + d.plazo * 1000, status: 'libre', fromEvent });
+    }
+  }
+
+  private setPhase(phase: GameState['phase'], now: number, seconds: number) {
+    this.s.phase = phase;
+    this.s.phaseStartedAt = now;
+    this.s.phaseEndsAt = now + seconds * 1000;
+  }
+
+  private task(id: string): Task | undefined {
+    return this.s.tasks.find((t) => t.id === id);
+  }
+
+  private system(text: string) {
+    this.push({ from: '', name: 'Oficina', room: '', text, system: true });
+  }
+
+  private push(m: { from: string; name: string; room: string; text: string; system?: boolean }) {
+    this.s.chat.push({ id: this.nextId++, at: Date.now(), ...m });
+    if (this.s.chat.length > 200) this.s.chat.shift();
+  }
+}
+
+export function validateScenario(x: any): Scenario {
+  const ok =
+    x && typeof x.titulo === 'string' && typeof x.intro === 'string' &&
+    x.votacion?.segundos > 0 && typeof x.votacion?.pregunta === 'string' &&
+    x.trabajo?.segundos > 0 && Array.isArray(x.tareas) && Array.isArray(x.eventos) &&
+    x.tareas.every((t: any) => typeof t.titulo === 'string' && t.plazo > 0) &&
+    x.eventos.every((e: any) => e.segundo >= 0 && typeof e.titulo === 'string' && Array.isArray(e.tareasNuevas));
+  if (!ok) throw new Error('El archivo de escenario no tiene el formato esperado (ver scenarios/sin-liderazgo.json).');
+  return x;
+}

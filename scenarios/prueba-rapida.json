@@ -1,0 +1,52 @@
+{
+  "id": "prueba-rapida",
+  "titulo": "Sin liderazgo (prueba rápida)",
+  "intro": "La coordinadora del equipo renunció ayer y hoy hay que entregar la campaña de un cliente. Nadie está a cargo: reúnanse en la Sala de reuniones y elijan quién coordina.",
+  "votacion": {
+    "segundos": 40,
+    "pregunta": "¿Quién coordinará al equipo hoy?"
+  },
+  "trabajo": {
+    "segundos": 60
+  },
+  "tareas": [
+    {
+      "titulo": "Revisar el brief del cliente",
+      "plazo": 18
+    },
+    {
+      "titulo": "Preparar el cronograma de entrega",
+      "plazo": 30
+    },
+    {
+      "titulo": "Diseñar la propuesta visual",
+      "plazo": 42
+    },
+    {
+      "titulo": "Redactar los textos de la campaña",
+      "plazo": 48
+    },
+    {
+      "titulo": "Presupuesto final",
+      "plazo": 56
+    }
+  ],
+  "eventos": [
+    {
+      "segundo": 15,
+      "titulo": "El cliente cambia los requisitos",
+      "texto": "El cliente llamó: quiere una versión para redes sociales y adelanta la entrega. Todos los plazos pendientes se recortan 5 segundos y aparecen tareas nuevas.",
+      "recortePlazo": 5,
+      "tareasNuevas": [
+        {
+          "titulo": "Adaptar la campaña a redes sociales",
+          "plazo": 20
+        },
+        {
+          "titulo": "Avisar al cliente del nuevo cronograma",
+          "plazo": 20
+        }
+      ]
+    }
+  ]
+}
