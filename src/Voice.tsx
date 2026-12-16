@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Room, RoomEvent, Track, type RemoteTrack } from 'livekit-client';
+import { Room, RoomEvent, type RemoteTrack } from 'livekit-client';
 import type { GameState, Player } from '../shared/types.ts';
 import { roomAt } from '../shared/types.ts';
 import { socket } from './socket.ts';
@@ -24,7 +24,13 @@ export function Voice({ state, me }: { state: GameState; me: Player }) {
 
   const sync = () => {
     for (const p of room.current?.remoteParticipants.values() ?? []) {
-      for (const pub of p.audioTrackPublications.values()) pub.setSubscribed(hear.current(p.identity));
+      for (const pub of p.audioTrackPublications.values()) {
+        const on = hear.current(p.identity);
+        if (pub.isDesired !== on) pub.setSubscribed(on); // solo avisa a LiveKit cuando cambia la sala
+        // LiveKit tarda en soltar la pista al desuscribirse, así que el audio se corta aquí mismo.
+        if (!on) pub.track?.detach().forEach((el) => el.remove());
+        else if (pub.track && !pub.track.attachedElements.length) document.body.append(pub.track.attach());
+      }
     }
   };
 
@@ -34,9 +40,7 @@ export function Voice({ state, me }: { state: GameState; me: Player }) {
     room.current = r;
     r.on(RoomEvent.TrackPublished, sync)
       .on(RoomEvent.ParticipantConnected, sync)
-      .on(RoomEvent.TrackSubscribed, (track: RemoteTrack) => {
-        if (track.kind === Track.Kind.Audio) document.body.append(track.attach());
-      })
+      .on(RoomEvent.TrackSubscribed, sync)
       .on(RoomEvent.TrackUnsubscribed, (track: RemoteTrack) => track.detach().forEach((el) => el.remove()))
       .on(RoomEvent.AudioPlaybackStatusChanged, () => setCanPlay(r.canPlaybackAudio));
 
